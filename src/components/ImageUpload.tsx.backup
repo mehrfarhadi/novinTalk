@@ -1,0 +1,267 @@
+"use client";
+
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+interface ImageUploadProps {
+  value?: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  accept?: string;
+  category?: string; // e.g., "devices", "device-types"
+}
+
+export function ImageUpload({ 
+  value, 
+  onChange, 
+  placeholder = "تصویر دستگاه", 
+  className,
+  accept = "image/*",
+  category = "general"
+}: ImageUploadProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(value || null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadFile = async (file: File): Promise<string | null> => {
+    try {
+      setIsUploading(true);
+      
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('category', category);
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'خطا در آپلود فایل');
+      }
+
+      const result = await response.json();
+      return result.url;
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(error instanceof Error ? error.message : 'خطا در آپلود فایل');
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const deleteFile = async (fileUrl: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`/api/upload?url=${encodeURIComponent(fileUrl)}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        console.error('Failed to delete file:', fileUrl);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting file:', error);
+      return false;
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    if (file && file.type.startsWith('image/')) {
+      console.log('Uploading file:', file.name, 'to category:', category);
+      
+      // Upload file to server
+      const uploadedUrl = await uploadFile(file);
+      if (uploadedUrl) {
+        console.log('File uploaded successfully:', uploadedUrl);
+        
+        // Delete old file if it exists and is not a base64 data URL
+        if (value && !value.startsWith('data:') && value.startsWith('/uploads/')) {
+          await deleteFile(value);
+        }
+        
+        // Set the uploaded URL as preview and value
+        setPreviewUrl(uploadedUrl);
+        onChange(uploadedUrl);
+      } else {
+        console.error('Failed to upload file');
+        toast.error('خطا در آپلود فایل');
+      }
+    } else {
+      toast.error('فقط فایل‌های تصویری مجاز هستند');
+    }
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleRemoveImage = async () => {
+    // Delete file from server if it's not a base64 data URL
+    if (previewUrl && !previewUrl.startsWith('data:') && previewUrl.startsWith('/uploads/')) {
+      await deleteFile(previewUrl);
+    }
+    
+    setPreviewUrl(null);
+    onChange("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleUrlInput = (url: string) => {
+    setPreviewUrl(url);
+    onChange(url);
+  };
+
+  return (
+    <div className={cn("space-y-4", className)}>
+      <Label>{placeholder}</Label>
+      
+      {/* Image Preview */}
+      {previewUrl && (
+        <Card className="relative">
+          <CardContent className="p-4">
+            <div className="relative">
+              <img
+                src={previewUrl}
+                alt={placeholder}
+                className="w-full h-48 object-cover rounded-md"
+              />
+              <Button
+                variant="destructive"
+                size="icon"
+                className="absolute top-2 right-2 h-8 w-8"
+                onClick={handleRemoveImage}
+                disabled={isUploading}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Upload Area */}
+      <div
+        className={cn(
+          "border-2 border-dashed rounded-lg p-6 text-center transition-colors",
+          isDragOver ? "border-primary bg-primary/5" : "border-muted-foreground/25",
+          previewUrl ? "hidden" : ""
+        )}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+      >
+        {isUploading ? (
+          <div className="flex flex-col items-center">
+            <Loader2 className="mx-auto h-12 w-12 text-muted-foreground mb-4 animate-spin" />
+            <p className="text-sm text-muted-foreground">در حال آپلود...</p>
+          </div>
+        ) : (
+          <>
+            <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-sm text-muted-foreground mb-4">
+              تصویر را اینجا بکشید و رها کنید یا کلیک کنید تا انتخاب کنید
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+            >
+              انتخاب تصویر
+            </Button>
+          </>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={accept}
+          onChange={handleFileInputChange}
+          className="hidden"
+          disabled={isUploading}
+        />
+      </div>
+
+      {/* URL Input */}
+      <div className="space-y-2">
+        <Label htmlFor="imageUrl" className="text-sm">
+          یا آدرس تصویر را وارد کنید:
+        </Label>
+        <div className="flex gap-2">
+          <Input
+            id="imageUrl"
+            type="url"
+            placeholder="https://example.com/image.jpg"
+            value={previewUrl || ""}
+            onChange={(e) => handleUrlInput(e.target.value)}
+            className="flex-1"
+            disabled={isUploading}
+          />
+          {previewUrl && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleRemoveImage}
+              disabled={isUploading}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Gallery Selection */}
+      <div className="space-y-2">
+        <Label className="text-sm">یا از گالری انتخاب کنید:</Label>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => {
+            // TODO: Open gallery modal
+            console.log("Open gallery modal");
+          }}
+          disabled={isUploading}
+        >
+          <ImageIcon className="mr-2 h-4 w-4" />
+          انتخاب از گالری
+        </Button>
+      </div>
+    </div>
+  );
+} 
