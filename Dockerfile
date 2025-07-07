@@ -5,7 +5,7 @@ WORKDIR /app
 
 # کپی فایل‌های package
 COPY package.json package-lock.json ./
-RUN npm ci --only=production
+RUN npm ci --only=production --legacy-peer-deps
 
 # استیج دوم: ساخت پروژه
 FROM node:18-alpine AS builder
