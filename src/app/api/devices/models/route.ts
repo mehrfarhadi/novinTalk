@@ -41,7 +41,8 @@ export async function GET(request: NextRequest) {
             include: {
               material: true
             }
-          }
+          },
+          performance: true
         },
         skip,
         take: limit,
@@ -86,6 +87,8 @@ export async function POST(request: NextRequest) {
       laserWavelength,
       coolingType,
       additionalSpecs,
+      maxSpeedMeterPerMin,
+      maxAcceleration,
       applications = [],
       materialCapabilities = []
     } = body;
@@ -136,6 +139,12 @@ export async function POST(request: NextRequest) {
             minThickness: cap.minThickness ? parseFloat(cap.minThickness) : null,
             maxThickness: cap.maxThickness ? parseFloat(cap.maxThickness) : null
           }))
+        } : undefined,
+        performance: (maxSpeedMeterPerMin || maxAcceleration) ? {
+          create: {
+            maxSpeedMeterPerMin: maxSpeedMeterPerMin ? parseFloat(maxSpeedMeterPerMin) : null,
+            maxAcceleration: maxAcceleration || null
+          }
         } : undefined
       },
       include: {
@@ -145,7 +154,8 @@ export async function POST(request: NextRequest) {
           include: {
             material: true
           }
-        }
+        },
+        performance: true
       }
     });
 

@@ -15,6 +15,8 @@ export interface Device {
   categoryId?: number;
   galleryId?: number;
   deviceTypeId?: number;
+  isSparepart?: boolean;
+  price?: number;
   createdAt: string;
   updatedAt: string;
   category?: DeviceCategory;
@@ -120,8 +122,8 @@ export interface ConsumableGas {
 export interface Performance {
   id: number;
   modelId: number;
-  maxSpeed?: number;
-  acceleration?: number;
+  maxSpeedMeterPerMin?: number;
+  maxAcceleration?: string;
   createdAt: string;
   updatedAt: string;
   model?: DeviceModel;
@@ -146,10 +148,12 @@ export interface CreateDeviceData {
   width?: number;
   height?: number;
   voltage?: string;
-  deviceTypeId?: number;
-  galleryId?: number;
+  image?: string;
   categoryId?: number;
+  galleryId?: number;
+  deviceTypeId?: number;
   tagIds?: number[];
+  isSparepart?: boolean;
 }
 
 export interface CreateDeviceModelData {
@@ -165,6 +169,8 @@ export interface CreateDeviceModelData {
   laserWavelength?: string;
   coolingType?: string;
   additionalSpecs?: string;
+  maxSpeedMeterPerMin?: number;
+  maxAcceleration?: string;
   applications?: string[];
   materialCapabilities?: Array<{
     materialId: number;
@@ -311,4 +317,21 @@ export interface DeviceTagRelation {
   createdAt: string;
   device?: Device;
   tag?: DeviceTag;
+}
+
+export interface DeviceFormData {
+  name: string;
+  type: string;
+  description: string;
+  weight: string;
+  length: string;
+  width: string;
+  height: string;
+  voltage: string;
+  image: string;
+  categoryId: string;
+  galleryId: string;
+  deviceTypeId: string;
+  tagIds: number[];
+  isSparepart: boolean;
 } 

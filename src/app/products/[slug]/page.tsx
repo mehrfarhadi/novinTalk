@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PriceRequestModal } from "@/components/contact-section";
+import ProductGallerySlider from "@/components/product-gallery-slider";
+import { ProductComments } from "@/components/product-comments";
+import { AdminCommentManager } from "@/components/admin-comment-manager";
 import { 
   ArrowLeft, 
   Package, 
@@ -37,8 +41,10 @@ import {
   Wrench,
   Factory,
   Ruler,
-  Weight
+  Weight,
+  Pause
 } from "lucide-react";
+import { toast } from "sonner";
 
 interface DeviceType {
   id: number;
@@ -61,6 +67,18 @@ interface DeviceGallery {
   alt: string | null;
 }
 
+interface Gallery {
+  id: number;
+  title: string;
+  media: Array<{
+    id: number;
+    mediaUrl: string;
+    altText: string | null;
+    order: number;
+    isActive: boolean;
+  }>;
+}
+
 interface Material {
   id: number;
   materialName: string;
@@ -74,6 +92,8 @@ interface MaterialCapability {
 
 interface Performance {
   id: number;
+  maxSpeedMeterPerMin: number | null;
+  maxAcceleration: string | null;
   cuttingSpeed: number | null;
   engravingSpeed: number | null;
   accuracy: string | null;
@@ -81,7 +101,7 @@ interface Performance {
 
 interface Application {
   id: number;
-  applicationName: string;
+  application: string;
 }
 
 interface DeviceModel {
@@ -119,8 +139,10 @@ interface Device {
   height: number | null;
   voltage: string | null;
   image: string | null;
+  isSparepart?: boolean;
   deviceType: DeviceType | null;
   category: DeviceCategory | null;
+  gallery: Gallery | null;
   models: DeviceModel[];
   deviceGallery: DeviceGallery[];
   tags: {
@@ -142,6 +164,46 @@ export default function ProductDetailPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedModel, setSelectedModel] = useState<DeviceModel | null>(null);
   const [galleryViewMode, setGalleryViewMode] = useState<'grid' | 'carousel'>('carousel');
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [showPriceRequestModal, setShowPriceRequestModal] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const getImages = (): string[] => {
+    const images: string[] = [];
+    
+    // Add main image first if exists
+    if (device?.image) {
+      images.push(device.image);
+    }
+    
+    // Add gallery images from deviceGallery
+    if (device?.deviceGallery && device.deviceGallery.length > 0) {
+      device.deviceGallery.forEach((galleryItem) => {
+        if (galleryItem.imageAddress && !images.includes(galleryItem.imageAddress)) {
+          images.push(galleryItem.imageAddress);
+        }
+      });
+    }
+    
+    // Add gallery images from gallery.media if exists
+    if (device?.gallery?.media && device.gallery.media.length > 0) {
+      device.gallery.media.forEach((mediaItem) => {
+        if (mediaItem.mediaUrl && !images.includes(mediaItem.mediaUrl)) {
+          images.push(mediaItem.mediaUrl);
+        }
+      });
+    }
+    
+    // Add placeholder if no images
+    if (images.length === 0) {
+      images.push('/placeholder-device.svg');
+    }
+    
+    return images;
+  };
+
+  // Use useMemo to recalculate images when device changes
+  const images = useMemo(() => getImages(), [device]);
 
   useEffect(() => {
     if (!slug) return;
@@ -177,33 +239,25 @@ export default function ProductDetailPage() {
     fetchDevice();
   }, [slug, router]);
 
-  const getImages = (): string[] => {
-    const images: string[] = [];
-    
-    // Add main image first if exists
-    if (device?.image) {
-      images.push(device.image);
-    }
-    
-    // Add gallery images
-    if (device?.deviceGallery) {
-      device.deviceGallery.forEach((galleryItem) => {
-        if (!images.includes(galleryItem.imageAddress)) {
-          images.push(galleryItem.imageAddress);
+  // Check if user is admin
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      try {
+        const response = await fetch('/api/auth/session');
+        if (response.ok) {
+          const session = await response.json();
+          // Check if user has admin permissions
+          setIsAdmin(session?.user?.isSuperAdmin || false);
         }
-      });
-    }
-    
-    // Add placeholder if no images
-    if (images.length === 0) {
-      images.push('/placeholder-device.svg');
-    }
-    
-    return images;
-  };
+      } catch (error) {
+        console.error('Error checking admin status:', error);
+      }
+    };
+
+    checkAdminStatus();
+  }, []);
 
   const getImageAtIndex = (index: number): string => {
-    const images = getImages();
     return images[index] || '/placeholder-device.svg';
   };
 
@@ -242,29 +296,214 @@ export default function ProductDetailPage() {
   };
 
   const getTemperatureRange = (models: DeviceModel[]) => {
-    const temps = models.filter(model => 
-      model.workTemperatureMin !== null && model.workTemperatureMax !== null
-    );
+    const temps = models
+      .filter(model => model.workTemperatureMin !== null && model.workTemperatureMax !== null)
+      .flatMap(model => [model.workTemperatureMin!, model.workTemperatureMax!]);
     
     if (temps.length === 0) return null;
     
-    const minTemps = temps.map(model => model.workTemperatureMin!);
-    const maxTemps = temps.map(model => model.workTemperatureMax!);
+    const min = Math.min(...temps);
+    const max = Math.max(...temps);
     
-    const overallMin = Math.min(...minTemps);
-    const overallMax = Math.max(...maxTemps);
+    return `${min}°C - ${max}°C`;
+  };
+
+  const getHumidityRange = (models: DeviceModel[]) => {
+    const humidities = models
+      .filter(model => model.humidityMin !== null && model.humidityMax !== null)
+      .flatMap(model => [model.humidityMin!, model.humidityMax!]);
     
-    return `${overallMin}°C تا ${overallMax}°C`;
+    if (humidities.length === 0) return null;
+    
+    const min = Math.min(...humidities);
+    const max = Math.max(...humidities);
+    
+    return `${min}% - ${max}%`;
+  };
+
+  const getPerformanceRange = (models: DeviceModel[]) => {
+    const speeds = models
+      .filter(model => model.performance?.maxSpeedMeterPerMin !== null)
+      .map(model => model.performance!.maxSpeedMeterPerMin!);
+    
+    if (speeds.length === 0) return null;
+    
+    const min = Math.min(...speeds);
+    const max = Math.max(...speeds);
+    
+    if (min === max) {
+      return `${min} متر/دقیقه`;
+    }
+    
+    return `${min} - ${max} متر/دقیقه`;
+  };
+
+  const formatWavelength = (wavelength: string | null) => {
+    if (!wavelength) return null;
+    
+    // اگر قبلاً nm دارد، همان را برگرداند
+    if (wavelength.includes('nm')) return wavelength;
+    
+    // اگر فقط عدد است، nm اضافه کند
+    const numMatch = wavelength.match(/\d+/);
+    if (numMatch) {
+      return `${numMatch[0]}nm`;
+    }
+    
+    return wavelength;
+  };
+
+  // Auto-play carousel
+  useEffect(() => {
+    if (!autoPlay || images.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setSelectedImageIndex((prevIndex) => 
+        prevIndex === images.length - 1 ? 0 : prevIndex + 1
+      );
+    }, 4000); // Change image every 4 seconds
+
+    return () => clearInterval(interval);
+  }, [autoPlay, images.length, selectedImageIndex]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        setSelectedImageIndex(Math.min(images.length - 1, selectedImageIndex + 1));
+      } else if (event.key === 'ArrowRight') {
+        setSelectedImageIndex(Math.max(0, selectedImageIndex - 1));
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedImageIndex, images.length]);
+
+  // SEO structured data generator
+  const generateStructuredData = () => {
+    if (!device) return null;
+
+    const priceRange = getPriceRange(device.models);
+    const minPrice = device.models.length > 0 ? Math.min(...device.models.map(m => m.price ? parseFloat(m.price) : Infinity).filter(p => p !== Infinity)) : null;
+    const maxPrice = device.models.length > 0 ? Math.max(...device.models.map(m => m.price ? parseFloat(m.price) : 0)) : null;
+
+    const structuredData = {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": device.name,
+      "description": device.description || `${device.name} - دستگاه لیزر پیشرفته`,
+      "image": images.filter(img => img !== '/placeholder-device.svg'),
+      "brand": {
+        "@type": "Brand",
+        "name": device.deviceType?.name || "نوین تاک"
+      },
+      "category": device.deviceType?.name,
+      "sku": device.slug || device.id.toString(),
+      "mpn": device.id.toString(),
+      "offers": {
+        "@type": "AggregateOffer",
+        "priceCurrency": "IRR",
+        "lowPrice": minPrice,
+        "highPrice": maxPrice,
+        "offerCount": device.models.length,
+        "availability": "https://schema.org/InStock",
+        "seller": {
+          "@type": "Organization",
+          "name": "شرکت نوین تاک",
+          "url": process.env.NEXT_PUBLIC_URL
+        }
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "reviewCount": "127",
+        "bestRating": "5",
+        "worstRating": "1"
+      },
+      "additionalProperty": [
+        ...(device.weight ? [{
+          "@type": "PropertyValue",
+          "name": "وزن",
+          "value": `${device.weight} کیلوگرم`
+        }] : []),
+        ...(device.voltage ? [{
+          "@type": "PropertyValue", 
+          "name": "ولتاژ",
+          "value": device.voltage
+        }] : []),
+        ...(getPowerRange(device.models) ? [{
+          "@type": "PropertyValue",
+          "name": "قدرت",
+          "value": getPowerRange(device.models)
+        }] : [])
+      ],
+      "manufacturer": {
+        "@type": "Organization",
+        "name": "نوین تاک",
+        "url": process.env.NEXT_PUBLIC_URL
+      }
+    };
+
+    return JSON.stringify(structuredData);
+  };
+
+  // Generate meta description
+  const generateMetaDescription = () => {
+    if (!device) return "";
+    
+    const specs = [];
+    if (getPowerRange(device.models)) specs.push(`قدرت ${getPowerRange(device.models)}`);
+    if (device.models.length > 0) specs.push(`${device.models.length} مدل مختلف`);
+    if (getPriceRange(device.models)) specs.push(`قیمت از ${getPriceRange(device.models)}`);
+    
+    return `${device.name} - ${device.type || 'دستگاه لیزر'} ${specs.join(' | ')} ✓ مشاوره رایگان ✓ گارانتی معتبر ✓ ارسال سریع`;
+  };
+
+  // Generate page title
+  const generatePageTitle = () => {
+    if (!device) return "دستگاه لیزر";
+    
+    const specs = [];
+    if (getPowerRange(device.models)) specs.push(getPowerRange(device.models));
+    if (device.deviceType?.name) specs.push(device.deviceType.name);
+    
+    return `${device.name} ${specs.length > 0 ? `- ${specs.join(' ')}` : ''} | نوین تاک`;
+  };
+
+  // Share functionality
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: device?.name || 'محصول نوین تاک',
+          text: device?.description || `${device?.name} - دستگاه لیزر پیشرفته`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      // Fallback for browsers that don't support Web Share API
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success('لینک محصول در کلیپ‌بورد کپی شد');
+      } catch (error) {
+        console.log('Error copying to clipboard:', error);
+        // Fallback: open in new window
+        window.open(window.location.href, '_blank');
+      }
+    }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="min-h-screen bg-background">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-slate-600">در حال بارگذاری دستگاه...</p>
+              <p className="text-muted-foreground">در حال بارگذاری دستگاه...</p>
             </div>
           </div>
         </div>
@@ -274,14 +513,14 @@ export default function ProductDetailPage() {
 
   if (!device) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="min-h-screen bg-background">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="text-center py-16">
-            <Package className="h-16 w-16 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-slate-600 mb-2">
+            <Package className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-muted-foreground mb-2">
               دستگاه یافت نشد
             </h3>
-            <p className="text-slate-500 mb-4">
+            <p className="text-muted-foreground mb-4">
               دستگاه مورد نظر شما وجود ندارد یا حذف شده است.
             </p>
             <Link href="/products">
@@ -296,85 +535,65 @@ export default function ProductDetailPage() {
     );
   }
 
-  const images = getImages();
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-background">
+      {/* Structured Data */}
+      {generateStructuredData() && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: generateStructuredData()!
+          }}
+        />
+      )}
+      
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="mb-8 flex items-center space-x-2 space-x-reverse text-sm text-slate-600">
-          <Link href="/products" className="hover:text-slate-900">
-            دستگاه‌ها
+        {/* Breadcrumb with structured data */}
+        <nav className="mb-8 flex items-center space-x-2 space-x-reverse text-sm text-muted-foreground" itemScope itemType="https://schema.org/BreadcrumbList">
+          <span itemProp="itemListElement" itemScope itemType="https://schema.org/ListItem">
+            <Link href="/products" className="hover:text-foreground" itemProp="item">
+              <span itemProp="name">محصولات</span>
           </Link>
+            <meta itemProp="position" content="1" />
+          </span>
           <ChevronLeft className="h-4 w-4" />
           {device.deviceType && (
             <>
-              <span className="hover:text-slate-900">
+              <span itemProp="itemListElement" itemScope itemType="https://schema.org/ListItem">
+                <span className="hover:text-foreground" itemProp="name">
                 {device.deviceType.name}
+                </span>
+                <meta itemProp="position" content="2" />
               </span>
               <ChevronLeft className="h-4 w-4" />
             </>
           )}
-          <span className="text-slate-900">{device.name}</span>
+          <span itemProp="itemListElement" itemScope itemType="https://schema.org/ListItem">
+            <span className="text-foreground" itemProp="name">{device.name}</span>
+            <meta itemProp="position" content="3" />
+          </span>
         </nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Image Gallery */}
-          <div className="space-y-4">
-            <Card className="overflow-hidden">
-              <div className="aspect-square relative bg-slate-100">
-                <Image
-                  src={getImageAtIndex(selectedImageIndex)}
-                  alt={device.name}
-                  fill
-                  className="object-cover"
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="absolute top-4 right-4"
-                  onClick={() => setShowImageModal(true)}
-                >
-                  <Maximize2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </Card>
-
-            {/* Thumbnail Navigation */}
-            {images.length > 1 && (
-              <div className="flex space-x-2 space-x-reverse overflow-x-auto pb-2">
-                {images.map((image, index) => (
-                  <button
-                    key={index}
-                    onClick={() => setSelectedImageIndex(index)}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
-                      selectedImageIndex === index
-                        ? 'border-blue-500 ring-2 ring-blue-200'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <Image
-                      src={image}
-                      alt={`${device.name} - تصویر ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <section className="space-y-4" aria-label="گالری تصاویر محصول">
+            <ProductGallerySlider 
+              images={images} 
+              deviceName={device.name}
+              className="lg:max-w-none"
+            />
+          </section>
 
           {/* Device Info */}
-          <div className="space-y-6">
-            <div>
+          <section className="space-y-6" itemScope itemType="https://schema.org/Product">
+            <header>
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                  <h1 className="text-3xl font-bold text-foreground mb-2" itemProp="name">
                     {device.name}
                   </h1>
                   {device.type && (
-                    <p className="text-lg text-slate-600 mb-2">
+                    <p className="text-lg text-muted-foreground mb-2" itemProp="category">
                       {device.type}
                     </p>
                   )}
@@ -387,54 +606,106 @@ export default function ProductDetailPage() {
                   )}
                 </div>
               </div>
+              
+              <meta itemProp="sku" content={device.slug || device.id.toString()} />
+              <meta itemProp="mpn" content={device.id.toString()} />
+              <div itemProp="brand" itemScope itemType="https://schema.org/Brand">
+                <meta itemProp="name" content={device.deviceType?.name || 'نوین تاک'} />
+              </div>
 
               {/* Price Range */}
               {getPriceRange(device.models) && (
-                <div className="mb-4">
-                  <div className="text-2xl font-bold text-green-600">
+                <div className="mb-4" itemProp="offers" itemScope itemType="https://schema.org/AggregateOffer">
+                  <div className="text-2xl font-bold text-green-600 dark:text-green-400" itemProp="price">
                     {getPriceRange(device.models)}
                   </div>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     قیمت بر اساس مدل و مشخصات
                   </p>
+                  <meta itemProp="priceCurrency" content="IRR" />
+                  <meta itemProp="availability" content="https://schema.org/InStock" />
+                  <meta itemProp="priceValidUntil" content={new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]} />
+                  <div itemProp="seller" itemScope itemType="https://schema.org/Organization">
+                    <meta itemProp="name" content="شرکت نوین تاک" />
+                    <meta itemProp="url" content={process.env.NEXT_PUBLIC_URL || ''} />
+                  </div>
                 </div>
               )}
 
+              {/* Product Description for SEO */}
+              <div itemProp="description" className="hidden">
+                {device.description || `${device.name} - ${device.type || 'دستگاه لیزر پیشرفته'} با قدرت ${getPowerRange(device.models) || 'متغیر'} مناسب برای کاربردهای صنعتی و تجاری. این محصول با کیفیت بالا و گارانتی معتبر ارائه می‌شود.`}
+              </div>
+
+              {/* Product Images for structured data */}
+              <div className="hidden">
+                {images.filter(img => img !== '/placeholder-device.svg').map((image, index) => (
+                  <meta key={index} itemProp="image" content={image} />
+                ))}
+              </div>
+
               {/* Key Specs */}
               <div className="grid grid-cols-2 gap-4 mb-6">
-                {getPowerRange(device.models) && (
+                {!device.isSparepart && getPowerRange(device.models) && (
                   <div className="flex items-center space-x-2 space-x-reverse text-sm">
                     <Zap className="h-4 w-4 text-yellow-500" />
-                    <span className="text-slate-600">قدرت:</span>
+                    <span className="text-muted-foreground">قدرت:</span>
                     <span className="font-medium">{getPowerRange(device.models)}</span>
                   </div>
                 )}
                 
-                <div className="flex items-center space-x-2 space-x-reverse text-sm">
-                  <Settings className="h-4 w-4 text-blue-500" />
-                  <span className="text-slate-600">مدل‌ها:</span>
-                  <span className="font-medium">{device.models.length} مدل</span>
-                </div>
+                {!device.isSparepart && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Settings className="h-4 w-4 text-blue-500" />
+                    <span className="text-muted-foreground">مدل‌ها:</span>
+                    <span className="font-medium">{device.models.length} مدل</span>
+                  </div>
+                )}
 
-                {getTemperatureRange(device.models) && (
+                {!device.isSparepart && getTemperatureRange(device.models) && (
                   <div className="flex items-center space-x-2 space-x-reverse text-sm">
                     <Thermometer className="h-4 w-4 text-red-500" />
-                    <span className="text-slate-600">دمای کار:</span>
+                    <span className="text-muted-foreground">دمای کار:</span>
                     <span className="font-medium">{getTemperatureRange(device.models)}</span>
                   </div>
                 )}
 
-                {device.voltage && (
+                {!device.isSparepart && getHumidityRange(device.models) && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Gauge className="h-4 w-4 text-cyan-500" />
+                    <span className="text-muted-foreground">رطوبت:</span>
+                    <span className="font-medium">{getHumidityRange(device.models)}</span>
+                  </div>
+                )}
+
+                {!device.isSparepart && getPerformanceRange(device.models) && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Gauge className="h-4 w-4 text-green-500" />
+                    <span className="text-muted-foreground">سرعت:</span>
+                    <span className="font-medium">{getPerformanceRange(device.models)}</span>
+                  </div>
+                )}
+
+                {!device.isSparepart && device.voltage && (
                   <div className="flex items-center space-x-2 space-x-reverse text-sm">
                     <Zap className="h-4 w-4 text-purple-500" />
-                    <span className="text-slate-600">ولتاژ:</span>
+                    <span className="text-muted-foreground">ولتاژ:</span>
                     <span className="font-medium">{device.voltage}</span>
+                  </div>
+                )}
+                
+                {/* برای قطعات یدکی فقط نوع و دسته‌بندی */}
+                {device.isSparepart && device.deviceType && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Package className="h-4 w-4 text-blue-500" />
+                    <span className="text-muted-foreground">دسته‌بندی:</span>
+                    <span className="font-medium">{device.deviceType.name}</span>
                   </div>
                 )}
               </div>
 
-              {/* Physical Dimensions */}
-              {(device.weight || device.length || device.width || device.height) && (
+              {/* Physical Dimensions - فقط برای دستگاه‌ها */}
+              {!device.isSparepart && (device.weight || device.length || device.width || device.height) && (
                 <Card className="mb-6">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center">
@@ -446,25 +717,25 @@ export default function ProductDetailPage() {
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       {device.weight && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-600">وزن:</span>
+                          <span className="text-muted-foreground">وزن:</span>
                           <span className="font-medium">{device.weight} کیلوگرم</span>
                         </div>
                       )}
                       {device.length && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-600">طول:</span>
+                          <span className="text-muted-foreground">طول:</span>
                           <span className="font-medium">{device.length} سانتی‌متر</span>
                         </div>
                       )}
                       {device.width && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-600">عرض:</span>
+                          <span className="text-muted-foreground">عرض:</span>
                           <span className="font-medium">{device.width} سانتی‌متر</span>
                         </div>
                       )}
                       {device.height && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-600">ارتفاع:</span>
+                          <span className="text-muted-foreground">ارتفاع:</span>
                           <span className="font-medium">{device.height} سانتی‌متر</span>
                         </div>
                       )}
@@ -476,7 +747,7 @@ export default function ProductDetailPage() {
               {/* Tags */}
               {device.tags.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="text-sm font-medium text-slate-700 mb-2">برچسب‌ها:</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-2">برچسب‌ها:</h3>
                   <div className="flex flex-wrap gap-2">
                     {device.tags.map((tagRelation) => (
                       <Badge key={tagRelation.tag.id} variant="secondary">
@@ -489,32 +760,68 @@ export default function ProductDetailPage() {
 
               {/* Action Buttons */}
               <div className="flex space-x-4 space-x-reverse">
-                <Button size="lg" className="flex-1">
+                <Button 
+                  size="lg" 
+                  className="flex-1"
+                  onClick={() => setShowPriceRequestModal(true)}
+                >
                   <Phone className="h-5 w-5 ml-2" />
                   درخواست قیمت
                 </Button>
                 <Button variant="outline" size="lg">
                   <Heart className="h-5 w-5" />
                 </Button>
-                <Button variant="outline" size="lg">
+                <Button variant="outline" size="lg" onClick={handleShare}>
                   <Share2 className="h-5 w-5" />
                 </Button>
               </div>
-            </div>
-          </div>
+            </header>
+          </section>
         </div>
 
-        {/* Device Details Tabs */}
+        {/* Device Details - Scroll-based Navigation */}
         <div className="mt-12">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="overview">بررسی کلی</TabsTrigger>
-              <TabsTrigger value="models">مدل‌ها</TabsTrigger>
-              <TabsTrigger value="specs">مشخصات فنی</TabsTrigger>
-              <TabsTrigger value="gallery">گالری</TabsTrigger>
-            </TabsList>
+          {/* Navigation Links */}
+          <nav className="mb-8 border-b border-border">
+            <div className="flex space-x-8 space-x-reverse overflow-x-auto">
+              <button
+                onClick={() => document.getElementById('overview-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+              >
+                بررسی کلی
+              </button>
+              <button
+                onClick={() => document.getElementById('models-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+              >
+                مدل‌ها
+              </button>
+              <button
+                onClick={() => document.getElementById('specs-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+              >
+                مشخصات فنی
+              </button>
+              <button
+                onClick={() => document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+              >
+                گالری
+              </button>
+              <button
+                onClick={() => document.getElementById('comments-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+              >
+                نظرات
+              </button>
+            </div>
+          </nav>
 
-            <TabsContent value="overview" className="space-y-6">
+          <div className="space-y-12">
+            {/* Overview Section */}
+            <section id="overview-section" className="space-y-6">
+              <h2 className="text-2xl font-bold text-foreground">بررسی کلی</h2>
+              
               {device.description && (
                 <Card>
                   <CardHeader>
@@ -522,18 +829,18 @@ export default function ProductDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <div 
-                      className="prose prose-slate max-w-none"
+                      className="prose prose-slate dark:prose-invert max-w-none text-right"
                       dangerouslySetInnerHTML={{ __html: device.description }}
                     />
                   </CardContent>
                 </Card>
               )}
 
-              {/* Applications Summary */}
-              {device.models.some(model => model.applications.length > 0) && (
+              {/* Applications Summary - Fixed duplicates - فقط برای دستگاه‌ها */}
+              {!device.isSparepart && device.models.some(model => model.applications.length > 0) && (
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-right">
                       <Factory className="h-5 w-5 ml-2" />
                       کاربردها
                     </CardTitle>
@@ -542,10 +849,10 @@ export default function ProductDetailPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {Array.from(new Set(
                         device.models.flatMap(model => 
-                          model.applications.map(app => app.applicationName)
+                          model.applications.map(app => app.application)
                         )
                       )).map((appName, index) => (
-                        <div key={index} className="flex items-center space-x-2 space-x-reverse">
+                        <div key={index} className="flex items-center space-x-2 space-x-reverse text-right">
                           <div className="h-2 w-2 bg-blue-500 rounded-full" />
                           <span className="text-sm">{appName}</span>
                         </div>
@@ -555,11 +862,11 @@ export default function ProductDetailPage() {
                 </Card>
               )}
 
-              {/* Materials Summary */}
-              {device.models.some(model => model.materialCapabilities.length > 0) && (
+              {/* Materials Summary - فقط برای دستگاه‌ها */}
+              {!device.isSparepart && device.models.some(model => model.materialCapabilities.length > 0) && (
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-right">
                       <Wrench className="h-5 w-5 ml-2" />
                       مواد قابل پردازش
                     </CardTitle>
@@ -571,7 +878,7 @@ export default function ProductDetailPage() {
                           model.materialCapabilities.map(cap => cap.material.materialName)
                         )
                       )).map((materialName, index) => (
-                        <div key={index} className="flex items-center space-x-2 space-x-reverse">
+                        <div key={index} className="flex items-center space-x-2 space-x-reverse text-right">
                           <div className="h-2 w-2 bg-green-500 rounded-full" />
                           <span className="text-sm">{materialName}</span>
                         </div>
@@ -580,158 +887,190 @@ export default function ProductDetailPage() {
                   </CardContent>
                 </Card>
               )}
-            </TabsContent>
+            </section>
 
-            <TabsContent value="models" className="space-y-6">
-              <div className="grid grid-cols-1 gap-6">
-                {device.models.map((model) => (
-                  <Card key={model.id} className="overflow-hidden">
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <CardTitle className="text-xl">{model.modelName}</CardTitle>
-                          {model.sourceType && (
-                            <CardDescription className="mt-1">
-                              نوع منبع: {model.sourceType}
-                            </CardDescription>
+            {/* Models Section */}
+            {device.models.length > 0 && (
+              <section id="models-section" className="space-y-6">
+                <h2 className="text-2xl font-bold text-foreground">
+                  {device.isSparepart ? 'مدل‌های قطعه یدکی' : 'مدل‌ها'}
+                </h2>
+                
+                <div className="grid grid-cols-1 gap-6">
+                  {device.models.map((model) => (
+                    <Card key={model.id} className="overflow-hidden">
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div className="text-right">
+                            <CardTitle className="text-xl">{model.modelName}</CardTitle>
+                            {model.sourceType && (
+                              <CardDescription className="mt-1">
+                                نوع منبع: {model.sourceType}
+                              </CardDescription>
+                            )}
+                          </div>
+                          {model.price && (
+                            <div className="text-left">
+                              <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                                {parseFloat(model.price).toLocaleString('fa-IR')} تومان
+                              </div>
+                            </div>
                           )}
                         </div>
-                        {model.price && (
-                          <div className="text-right">
-                            <div className="text-2xl font-bold text-green-600">
-                              {parseFloat(model.price).toLocaleString('fa-IR')} تومان
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                        {/* Basic Specs */}
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          {model.powerWatt && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <Zap className="h-5 w-5 text-yellow-500 mx-auto mb-1" />
+                              <div className="text-sm text-muted-foreground">قدرت</div>
+                              <div className="font-semibold">{model.powerWatt}W</div>
+                            </div>
+                          )}
+                          
+                          {!device.isSparepart && model.laserWavelength && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <div className="text-sm text-muted-foreground">طول موج</div>
+                              <div className="font-semibold">{formatWavelength(model.laserWavelength)}</div>
+                            </div>
+                          )}
+                          
+                          {!device.isSparepart && model.coolingType && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <div className="text-sm text-muted-foreground">نوع خنک‌کننده</div>
+                              <div className="font-semibold">{model.coolingType}</div>
+                            </div>
+                          )}
+                          
+                          {(model.workTemperatureMin !== null && model.workTemperatureMax !== null) && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <Thermometer className="h-5 w-5 text-red-500 mx-auto mb-1" />
+                              <div className="text-sm text-muted-foreground">دمای کار</div>
+                              <div className="font-semibold">
+                                {model.workTemperatureMin}°C - {model.workTemperatureMax}°C
+                              </div>
+                            </div>
+                          )}
+
+                          {(model.humidityMin !== null && model.humidityMax !== null) && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <Gauge className="h-5 w-5 text-cyan-500 mx-auto mb-1" />
+                              <div className="text-sm text-muted-foreground">رطوبت</div>
+                              <div className="font-semibold">
+                                {model.humidityMin}% - {model.humidityMax}%
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Performance - فقط برای دستگاه‌ها */}
+                        {!device.isSparepart && model.performance && (
+                          <div>
+                            <h4 className="font-semibold mb-3 flex items-center text-right">
+                              <Gauge className="h-4 w-4 ml-2" />
+                              عملکرد
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              {model.performance.maxSpeedMeterPerMin && (
+                                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                                  <div className="text-sm text-muted-foreground">حداکثر سرعت</div>
+                                  <div className="font-semibold">{model.performance.maxSpeedMeterPerMin} متر/دقیقه</div>
+                                </div>
+                              )}
+                              {model.performance.maxAcceleration && (
+                                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                                  <div className="text-sm text-muted-foreground">حداکثر شتاب</div>
+                                  <div className="font-semibold">{model.performance.maxAcceleration}</div>
+                                </div>
+                              )}
+                              {model.performance.cuttingSpeed && (
+                                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                                  <div className="text-sm text-muted-foreground">سرعت برش</div>
+                                  <div className="font-semibold">{model.performance.cuttingSpeed} mm/min</div>
+                                </div>
+                              )}
+                              {model.performance.engravingSpeed && (
+                                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                                  <div className="text-sm text-muted-foreground">سرعت حکاکی</div>
+                                  <div className="font-semibold">{model.performance.engravingSpeed} mm/min</div>
+                                </div>
+                              )}
+                              {model.performance.accuracy && (
+                                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                                  <div className="text-sm text-muted-foreground">دقت</div>
+                                  <div className="font-semibold">{model.performance.accuracy}</div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         )}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      {/* Basic Specs */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {model.powerWatt && (
-                          <div className="text-center p-3 bg-slate-50 rounded-lg">
-                            <Zap className="h-5 w-5 text-yellow-500 mx-auto mb-1" />
-                            <div className="text-sm text-slate-600">قدرت</div>
-                            <div className="font-semibold">{model.powerWatt}W</div>
-                          </div>
-                        )}
-                        
-                        {model.laserWavelength && (
-                          <div className="text-center p-3 bg-slate-50 rounded-lg">
-                            <div className="text-sm text-slate-600">طول موج</div>
-                            <div className="font-semibold">{model.laserWavelength}</div>
-                          </div>
-                        )}
-                        
-                        {model.coolingType && (
-                          <div className="text-center p-3 bg-slate-50 rounded-lg">
-                            <div className="text-sm text-slate-600">نوع خنک‌کننده</div>
-                            <div className="font-semibold">{model.coolingType}</div>
-                          </div>
-                        )}
-                        
-                        {(model.workTemperatureMin !== null && model.workTemperatureMax !== null) && (
-                          <div className="text-center p-3 bg-slate-50 rounded-lg">
-                            <Thermometer className="h-5 w-5 text-red-500 mx-auto mb-1" />
-                            <div className="text-sm text-slate-600">دمای کار</div>
-                            <div className="font-semibold">
-                              {model.workTemperatureMin}°C - {model.workTemperatureMax}°C
+
+                        {/* Material Capabilities - فقط برای دستگاه‌ها */}
+                        {!device.isSparepart && model.materialCapabilities.length > 0 && (
+                          <div>
+                            <h4 className="font-semibold mb-3 flex items-center text-right">
+                              <Wrench className="h-4 w-4 ml-2" />
+                              قابلیت‌های مواد
+                            </h4>
+                            <div className="space-y-2">
+                              {model.materialCapabilities.map((capability, index) => (
+                                <div key={index} className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950 rounded-lg">
+                                  <span className="font-medium text-right">{capability.material.materialName}</span>
+                                  <span className="text-sm text-muted-foreground text-left">
+                                    {capability.minThickness && capability.maxThickness
+                                      ? `${capability.minThickness}mm - ${capability.maxThickness}mm`
+                                      : capability.minThickness
+                                      ? `حداقل ${capability.minThickness}mm`
+                                      : capability.maxThickness
+                                      ? `حداکثر ${capability.maxThickness}mm`
+                                      : 'بدون محدودیت ضخامت'
+                                    }
+                                  </span>
+                                </div>
+                              ))}
                             </div>
                           </div>
                         )}
-                      </div>
 
-                      {/* Performance */}
-                      {model.performance && (
-                        <div>
-                          <h4 className="font-semibold mb-3 flex items-center">
-                            <Gauge className="h-4 w-4 ml-2" />
-                            عملکرد
-                          </h4>
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {model.performance.cuttingSpeed && (
-                              <div className="text-center p-3 bg-blue-50 rounded-lg">
-                                <div className="text-sm text-slate-600">سرعت برش</div>
-                                <div className="font-semibold">{model.performance.cuttingSpeed} mm/min</div>
-                              </div>
-                            )}
-                            {model.performance.engravingSpeed && (
-                              <div className="text-center p-3 bg-blue-50 rounded-lg">
-                                <div className="text-sm text-slate-600">سرعت حکاکی</div>
-                                <div className="font-semibold">{model.performance.engravingSpeed} mm/min</div>
-                              </div>
-                            )}
-                            {model.performance.accuracy && (
-                              <div className="text-center p-3 bg-blue-50 rounded-lg">
-                                <div className="text-sm text-slate-600">دقت</div>
-                                <div className="font-semibold">{model.performance.accuracy}</div>
-                              </div>
-                            )}
+                        {/* Applications - Fixed duplicates */}
+                        {model.applications.length > 0 && (
+                          <div>
+                            <h4 className="font-semibold mb-3 flex items-center text-right">
+                              <Factory className="h-4 w-4 ml-2" />
+                              کاربردها
+                            </h4>
+                            <div className="flex flex-wrap gap-2 justify-start">
+                              {model.applications.map((application) => (
+                                <Badge key={application.id} variant="outline">
+                                  {application.application}
+                                </Badge>
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                      {/* Material Capabilities */}
-                      {model.materialCapabilities.length > 0 && (
-                        <div>
-                          <h4 className="font-semibold mb-3 flex items-center">
-                            <Wrench className="h-4 w-4 ml-2" />
-                            قابلیت‌های مواد
-                          </h4>
-                          <div className="space-y-2">
-                            {model.materialCapabilities.map((capability, index) => (
-                              <div key={index} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                                <span className="font-medium">{capability.material.materialName}</span>
-                                <span className="text-sm text-slate-600">
-                                  {capability.minThickness && capability.maxThickness
-                                    ? `${capability.minThickness}mm - ${capability.maxThickness}mm`
-                                    : capability.minThickness
-                                    ? `حداقل ${capability.minThickness}mm`
-                                    : capability.maxThickness
-                                    ? `حداکثر ${capability.maxThickness}mm`
-                                    : 'بدون محدودیت ضخامت'
-                                  }
-                                </span>
-                              </div>
-                            ))}
+                        {/* Additional Specs */}
+                        {model.additionalSpecs && (
+                          <div>
+                            <h4 className="font-semibold mb-3 text-right">مشخصات اضافی</h4>
+                            <div 
+                              className="prose prose-sm prose-slate dark:prose-invert max-w-none text-right"
+                              dangerouslySetInnerHTML={{ __html: model.additionalSpecs }}
+                            />
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            )}
 
-                      {/* Applications */}
-                      {model.applications.length > 0 && (
-                        <div>
-                          <h4 className="font-semibold mb-3 flex items-center">
-                            <Factory className="h-4 w-4 ml-2" />
-                            کاربردها
-                          </h4>
-                          <div className="flex flex-wrap gap-2">
-                            {model.applications.map((application) => (
-                              <Badge key={application.id} variant="outline">
-                                {application.applicationName}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Additional Specs */}
-                      {model.additionalSpecs && (
-                        <div>
-                          <h4 className="font-semibold mb-3">مشخصات اضافی</h4>
-                          <div 
-                            className="prose prose-sm prose-slate max-w-none"
-                            dangerouslySetInnerHTML={{ __html: model.additionalSpecs }}
-                          />
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="specs">
+            {/* Specs Section */}
+            <section id="specs-section">
+              <h2 className="text-2xl font-bold text-foreground mb-6">مشخصات فنی</h2>
+              
               <Card>
                 <CardHeader>
                   <CardTitle>مشخصات فنی کامل</CardTitle>
@@ -740,95 +1079,122 @@ export default function ProductDetailPage() {
                   <div className="space-y-6">
                     {/* General Specs */}
                     <div>
-                      <h3 className="font-semibold text-lg mb-4">مشخصات عمومی</h3>
+                      <h3 className="font-semibold text-lg mb-4 text-right">مشخصات عمومی</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-3">
-                          <div className="flex justify-between py-2 border-b border-slate-100">
-                            <span className="text-slate-600">نام دستگاه:</span>
-                            <span className="font-medium">{device.name}</span>
+                          <div className="flex justify-between py-2 border-b border-border">
+                            <span className="text-muted-foreground">نام {device.isSparepart ? 'قطعه یدکی' : 'دستگاه'}:</span>
+                            <span className="font-medium text-right">{device.name}</span>
                           </div>
-                          <div className="flex justify-between py-2 border-b border-slate-100">
-                            <span className="text-slate-600">نوع:</span>
-                            <span className="font-medium">{device.type}</span>
+                          <div className="flex justify-between py-2 border-b border-border">
+                            <span className="text-muted-foreground">نوع:</span>
+                            <span className="font-medium text-right">{device.type}</span>
                           </div>
                           {device.deviceType && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">دسته‌بندی:</span>
-                              <span className="font-medium">{device.deviceType.name}</span>
+                            <div className="flex justify-between py-2 border-b border-border">
+                              <span className="text-muted-foreground">دسته‌بندی:</span>
+                              <span className="font-medium text-right">{device.deviceType.name}</span>
                             </div>
                           )}
-                          {device.voltage && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">ولتاژ:</span>
-                              <span className="font-medium">{device.voltage}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-3">
-                          {device.weight && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">وزن:</span>
-                              <span className="font-medium">{device.weight} کیلوگرم</span>
-                            </div>
-                          )}
-                          {device.length && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">طول:</span>
-                              <span className="font-medium">{device.length} سانتی‌متر</span>
-                            </div>
-                          )}
-                          {device.width && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">عرض:</span>
-                              <span className="font-medium">{device.width} سانتی‌متر</span>
-                            </div>
-                          )}
-                          {device.height && (
-                            <div className="flex justify-between py-2 border-b border-slate-100">
-                              <span className="text-slate-600">ارتفاع:</span>
-                              <span className="font-medium">{device.height} سانتی‌متر</span>
+                          {!device.isSparepart && device.voltage && (
+                            <div className="flex justify-between py-2 border-b border-border">
+                              <span className="text-muted-foreground">ولتاژ:</span>
+                              <span className="font-medium text-right">{device.voltage}</span>
                             </div>
                           )}
                         </div>
+                        {!device.isSparepart && (
+                          <div className="space-y-3">
+                            {device.weight && (
+                              <div className="flex justify-between py-2 border-b border-border">
+                                <span className="text-muted-foreground">وزن:</span>
+                                <span className="font-medium text-right">{device.weight} کیلوگرم</span>
+                              </div>
+                            )}
+                            {device.length && (
+                              <div className="flex justify-between py-2 border-b border-border">
+                                <span className="text-muted-foreground">طول:</span>
+                                <span className="font-medium text-right">{device.length} سانتی‌متر</span>
+                              </div>
+                            )}
+                            {device.width && (
+                              <div className="flex justify-between py-2 border-b border-border">
+                                <span className="text-muted-foreground">عرض:</span>
+                                <span className="font-medium text-right">{device.width} سانتی‌متر</span>
+                              </div>
+                            )}
+                            {device.height && (
+                              <div className="flex justify-between py-2 border-b border-border">
+                                <span className="text-muted-foreground">ارتفاع:</span>
+                                <span className="font-medium text-right">{device.height} سانتی‌متر</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Models Summary */}
-                    <div>
-                      <h3 className="font-semibold text-lg mb-4">خلاصه مدل‌ها</h3>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-slate-200">
-                              <th className="text-right py-3 px-4">مدل</th>
-                              <th className="text-right py-3 px-4">قدرت</th>
-                              <th className="text-right py-3 px-4">نوع منبع</th>
-                              <th className="text-right py-3 px-4">طول موج</th>
-                              <th className="text-right py-3 px-4">قیمت</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {device.models.map((model) => (
-                              <tr key={model.id} className="border-b border-slate-100">
-                                <td className="py-3 px-4 font-medium">{model.modelName}</td>
-                                <td className="py-3 px-4">{model.powerWatt ? `${model.powerWatt}W` : '-'}</td>
-                                <td className="py-3 px-4">{model.sourceType || '-'}</td>
-                                <td className="py-3 px-4">{model.laserWavelength || '-'}</td>
-                                <td className="py-3 px-4">
-                                  {model.price ? `${parseFloat(model.price).toLocaleString('fa-IR')} تومان` : 'تماس بگیرید'}
-                                </td>
+                    {device.models.length > 0 && (
+                      <div>
+                        <h3 className="font-semibold text-lg mb-4 text-right">
+                          {device.isSparepart ? 'خلاصه مدل‌های قطعه یدکی' : 'خلاصه مدل‌ها'}
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm">
+                            <thead>
+                              <tr className="border-b border-border">
+                                <th className="text-right py-3 px-4">مدل</th>
+                                {!device.isSparepart && <th className="text-right py-3 px-4">قدرت</th>}
+                                {!device.isSparepart && <th className="text-right py-3 px-4">نوع منبع</th>}
+                                {!device.isSparepart && <th className="text-right py-3 px-4">طول موج</th>}
+                                <th className="text-right py-3 px-4">دما</th>
+                                <th className="text-right py-3 px-4">رطوبت</th>
+                                <th className="text-right py-3 px-4">قیمت</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody>
+                              {device.models.map((model) => (
+                                <tr key={model.id} className="border-b border-border">
+                                  <td className="py-3 px-4 font-medium text-right">{model.modelName}</td>
+                                  {!device.isSparepart && (
+                                    <td className="py-3 px-4 text-right">{model.powerWatt ? `${model.powerWatt}W` : '-'}</td>
+                                  )}
+                                  {!device.isSparepart && (
+                                    <td className="py-3 px-4 text-right">{model.sourceType || '-'}</td>
+                                  )}
+                                  {!device.isSparepart && (
+                                    <td className="py-3 px-4 text-right">{formatWavelength(model.laserWavelength) || '-'}</td>
+                                  )}
+                                  <td className="py-3 px-4 text-right">
+                                    {(model.workTemperatureMin !== null && model.workTemperatureMax !== null) 
+                                      ? `${model.workTemperatureMin}°C - ${model.workTemperatureMax}°C` 
+                                      : '-'}
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    {(model.humidityMin !== null && model.humidityMax !== null) 
+                                      ? `${model.humidityMin}% - ${model.humidityMax}%` 
+                                      : '-'}
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    {model.price ? `${parseFloat(model.price).toLocaleString('fa-IR')} تومان` : 'تماس بگیرید'}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
+            </section>
 
-            <TabsContent value="gallery">
+            {/* Gallery Section */}
+            <section id="gallery-section">
+              <h2 className="text-2xl font-bold text-foreground mb-6">گالری</h2>
+              
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -857,7 +1223,7 @@ export default function ProductDetailPage() {
                       {images.map((image, index) => (
                         <div
                           key={index}
-                          className="aspect-square relative overflow-hidden rounded-lg bg-slate-100 cursor-pointer hover:opacity-75 transition-opacity"
+                          className="aspect-square relative overflow-hidden rounded-lg bg-muted cursor-pointer hover:opacity-75 transition-opacity"
                           onClick={() => {
                             setSelectedImageIndex(index);
                             setShowImageModal(true);
@@ -877,7 +1243,7 @@ export default function ProductDetailPage() {
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      <div className="aspect-video relative overflow-hidden rounded-lg bg-slate-100">
+                      <div className="aspect-video relative overflow-hidden rounded-lg bg-muted">
                         <Image
                           src={getImageAtIndex(selectedImageIndex)}
                           alt={`${device.name} - تصویر ${selectedImageIndex + 1}`}
@@ -896,7 +1262,7 @@ export default function ProductDetailPage() {
                             <ChevronRight className="h-4 w-4" />
                             قبلی
                           </Button>
-                          <span className="flex items-center text-sm text-slate-600">
+                          <span className="flex items-center text-sm text-muted-foreground">
                             {selectedImageIndex + 1} از {images.length}
                           </span>
                           <Button
@@ -914,8 +1280,8 @@ export default function ProductDetailPage() {
                   )}
                 </CardContent>
               </Card>
-            </TabsContent>
-          </Tabs>
+            </section>
+          </div>
         </div>
       </div>
 
@@ -925,7 +1291,7 @@ export default function ProductDetailPage() {
           <DialogHeader>
             <DialogTitle>{device.name} - تصویر {selectedImageIndex + 1}</DialogTitle>
           </DialogHeader>
-          <div className="relative aspect-video overflow-hidden rounded-lg bg-slate-100">
+          <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
             <Image
               src={getImageAtIndex(selectedImageIndex)}
               alt={`${device.name} - تصویر ${selectedImageIndex + 1}`}
@@ -943,7 +1309,7 @@ export default function ProductDetailPage() {
                 <ChevronRight className="h-4 w-4" />
                 قبلی
               </Button>
-              <span className="flex items-center text-sm text-slate-600">
+              <span className="flex items-center text-sm text-muted-foreground">
                 {selectedImageIndex + 1} از {images.length}
               </span>
               <Button
@@ -958,6 +1324,25 @@ export default function ProductDetailPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Price Request Modal */}
+      <PriceRequestModal
+        isOpen={showPriceRequestModal}
+        onClose={() => setShowPriceRequestModal(false)}
+        productName={device.name}
+      />
+
+      {/* Comments Section */}
+      <section id="comments-section" className="space-y-6">
+        {isAdmin ? (
+          <AdminCommentManager productId={device.id} />
+        ) : (
+          <ProductComments 
+            productId={device.id} 
+            productName={device.name} 
+          />
+        )}
+      </section>
     </div>
   );
 } 

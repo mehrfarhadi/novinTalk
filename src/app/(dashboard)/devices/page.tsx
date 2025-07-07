@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Pagination } from "@/components/ui/pagination";
 import { toast } from "sonner";
 import { 
   Plus, 
@@ -35,6 +36,7 @@ import { RichTextEditor } from '@/components/RichTextEditor';
 import { ImageUpload, uploadImageFile } from '@/components/ImageUpload';
 import type { Device, DeviceModel, Material, DeviceType } from '@/types/devices';
 import { DeviceTypeTree } from "@/components/DeviceTypeTree";
+import { ExcelOperations } from "@/components/ExcelOperations";
 
 interface DeviceFormData {
   name: string;
@@ -51,6 +53,7 @@ interface DeviceFormData {
   galleryId: string;
   categoryId: string;
   tagIds: string[];
+  isSparepart: boolean;
 }
 
 interface DeviceTypeFormData {
@@ -68,7 +71,9 @@ export default function DevicesPage() {
     galleries,
     deviceTypes,
     loading,
-    pagination,
+    devicesPagination,
+    modelsPagination,
+    materialsPagination,
     fetchDevices,
     createDevice,
     updateDevice,
@@ -92,6 +97,13 @@ export default function DevicesPage() {
   const [activeTab, setActiveTab] = useState("devices");
   const [isLoading, setIsLoading] = useState(false);
   
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [modelsPage, setModelsPage] = useState(1);
+  const [materialsPage, setMaterialsPage] = useState(1);
+  const [deviceTypesPage, setDeviceTypesPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
   // Device Form
   const [showDeviceForm, setShowDeviceForm] = useState(false);
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
@@ -109,7 +121,8 @@ export default function DevicesPage() {
     deviceTypeId: "",
     galleryId: "",
     categoryId: "",
-    tagIds: []
+    tagIds: [],
+    isSparepart: false,
   });
 
   // Model Form (now includes power and materials)
@@ -117,6 +130,7 @@ export default function DevicesPage() {
   const [editingModel, setEditingModel] = useState<DeviceModel | null>(null);
   const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
   const [formDeviceId, setFormDeviceId] = useState<number | null>(null);
+  const [isSelectedDeviceSparepart, setIsSelectedDeviceSparepart] = useState(false);
   const [modelFormData, setModelFormData] = useState({
     deviceId: 0,
     modelName: "",
@@ -130,6 +144,8 @@ export default function DevicesPage() {
     laserWavelength: "",
     coolingType: "",
     additionalSpecs: "",
+    maxSpeedMeterPerMin: "",
+    maxAcceleration: "",
     applications: [] as string[],
     materialCapabilities: [] as Array<{
       materialId: string;
@@ -155,22 +171,37 @@ export default function DevicesPage() {
   });
 
   useEffect(() => {
-    fetchDevices();
-    fetchDeviceModels();
-    fetchMaterials();
+    fetchDevices({ page: currentPage, limit: ITEMS_PER_PAGE });
+    fetchDeviceModels({ page: modelsPage, limit: ITEMS_PER_PAGE });
+    fetchMaterials({ page: materialsPage, limit: ITEMS_PER_PAGE });
     fetchGalleries();
     fetchDeviceTypes();
-  }, []);
+  }, [currentPage, modelsPage, materialsPage]);
 
   const handleSearch = () => {
+    setCurrentPage(1); // Reset to first page when searching
     fetchDevices({
       search: searchTerm,
-      type: selectedType === "all" ? undefined : selectedType
+      type: selectedType === "all" ? undefined : selectedType,
+      page: 1,
+      limit: ITEMS_PER_PAGE
     });
   };
 
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handleModelsPageChange = (page: number) => {
+    setModelsPage(page);
+  };
+
+  const handleMaterialsPageChange = (page: number) => {
+    setMaterialsPage(page);
+  };
+
   // Device Form Handlers
-  const handleDeviceInputChange = (field: string, value: string | string[] | File) => {
+  const handleDeviceInputChange = (field: string, value: string | string[] | File | boolean) => {
     setDeviceFormData(prev => ({
       ...prev,
       [field]: value
@@ -206,7 +237,8 @@ export default function DevicesPage() {
         height: deviceFormData.height ? parseFloat(deviceFormData.height) : undefined,
         voltage: deviceFormData.voltage,
         galleryId: deviceFormData.galleryId && deviceFormData.galleryId !== "none" ? parseInt(deviceFormData.galleryId) : undefined,
-        deviceTypeId: deviceFormData.deviceTypeId ? parseInt(deviceFormData.deviceTypeId) : undefined
+        deviceTypeId: deviceFormData.deviceTypeId ? parseInt(deviceFormData.deviceTypeId) : undefined,
+        isSparepart: deviceFormData.isSparepart,
       };
 
       let device;
@@ -233,12 +265,15 @@ export default function DevicesPage() {
           galleryId: "",
           deviceTypeId: "",
           categoryId: "",
-          tagIds: []
+          tagIds: [],
+          isSparepart: false,
         });
-        toast.success(editingDevice ? "دستگاه با موفقیت به‌روزرسانی شد!" : "دستگاه با موفقیت ایجاد شد. حالا می‌توانید مدل‌های مختلف اضافه کنید.");
+        const productType = deviceFormData.isSparepart ? "قطعه یدکی" : "محصول";
+        toast.success(editingDevice ? `${productType} با موفقیت به‌روزرسانی شد!` : `${productType} با موفقیت ایجاد شد.${!deviceFormData.isSparepart ? " حالا می‌توانید مدل‌های مختلف اضافه کنید." : ""}`);
       }
     } catch (error) {
-      toast.error(editingDevice ? "خطا در به‌روزرسانی دستگاه" : "خطا در ایجاد دستگاه");
+      const productType = deviceFormData.isSparepart ? "قطعه یدکی" : "محصول";
+      toast.error(editingDevice ? `خطا در به‌روزرسانی ${productType}` : `خطا در ایجاد ${productType}`);
     }
   };
 
@@ -331,6 +366,12 @@ export default function DevicesPage() {
         return;
       }
 
+      // برای دستگاه‌های غیر قطعه یدکی، توان الزامی است
+      if (!isSelectedDeviceSparepart && !modelFormData.powerWatt) {
+        toast.error("توان برای دستگاه‌ها الزامی است");
+        return;
+      }
+
       const modelData = {
         deviceId: deviceIdToUse,
         modelName: modelFormData.modelName,
@@ -344,6 +385,8 @@ export default function DevicesPage() {
         laserWavelength: modelFormData.laserWavelength,
         coolingType: modelFormData.coolingType,
         additionalSpecs: modelFormData.additionalSpecs,
+        maxSpeedMeterPerMin: modelFormData.maxSpeedMeterPerMin ? parseFloat(modelFormData.maxSpeedMeterPerMin) : undefined,
+        maxAcceleration: modelFormData.maxAcceleration || undefined,
         applications: modelFormData.applications.filter(app => app.trim() !== ""),
         materialCapabilities: modelFormData.materialCapabilities
           .filter(cap => cap.materialId && cap.minThickness && cap.maxThickness)
@@ -379,6 +422,8 @@ export default function DevicesPage() {
             laserWavelength: "",
             coolingType: "",
             additionalSpecs: "",
+          maxSpeedMeterPerMin: "",
+          maxAcceleration: "",
           applications: [],
           materialCapabilities: []
         });
@@ -397,6 +442,7 @@ export default function DevicesPage() {
     setEditingModel(model);
     setSelectedDeviceId(model.deviceId);
     setFormDeviceId(model.deviceId);
+    setIsSelectedDeviceSparepart(model.device?.isSparepart || false);
     setModelFormData({
       deviceId: model.deviceId,
       modelName: model.modelName,
@@ -410,6 +456,8 @@ export default function DevicesPage() {
       laserWavelength: model.laserWavelength || '',
       coolingType: model.coolingType || '',
       additionalSpecs: model.additionalSpecs || '',
+      maxSpeedMeterPerMin: model.performance?.maxSpeedMeterPerMin?.toString() || '',
+      maxAcceleration: model.performance?.maxAcceleration || '',
       applications: (model.applications || []).map(app => app.application),
       materialCapabilities: (model.materialCapabilities || []).map(cap => ({
         materialId: cap.materialId.toString(),
@@ -494,7 +542,7 @@ export default function DevicesPage() {
         throw new Error(errorData.error || 'خطا در عملیات');
       }
 
-      toast.success(editingDeviceType ? 'نوع دستگاه با موفقیت ویرایش شد' : 'نوع دستگاه با موفقیت اضافه شد');
+      toast.success(editingDeviceType ? 'نوع محصول با موفقیت ویرایش شد' : 'نوع محصول با موفقیت اضافه شد');
         setShowDeviceTypeForm(false);
       setDeviceTypeFormData({ name: "", description: "", image: "", parentId: "" });
         setEditingDeviceType(null);
@@ -503,7 +551,7 @@ export default function DevicesPage() {
       fetchDeviceTypes();
     } catch (error) {
       console.error('Error saving device type:', error);
-      toast.error(error instanceof Error ? error.message : 'خطا در ذخیره نوع دستگاه');
+      toast.error(error instanceof Error ? error.message : 'خطا در ذخیره نوع محصول');
     } finally {
       setIsLoading(false);
     }
@@ -521,10 +569,10 @@ export default function DevicesPage() {
   };
 
   const handleDeleteDeviceType = async (deviceType: DeviceType) => {
-    if (confirm(`آیا مطمئن هستید که می‌خواهید نوع دستگاه "${deviceType.name}" را حذف کنید؟`)) {
+    if (confirm(`آیا مطمئن هستید که می‌خواهید نوع محصول "${deviceType.name}" را حذف کنید؟`)) {
       const success = await deleteDeviceType(deviceType.id);
       if (success) {
-        toast.success("نوع دستگاه با موفقیت حذف شد!");
+        toast.success("نوع محصول با موفقیت حذف شد!");
       }
     }
   };
@@ -557,17 +605,48 @@ export default function DevicesPage() {
       galleryId: device.galleryId?.toString() || "",
       deviceTypeId: device.deviceTypeId?.toString() || "",
       categoryId: device.categoryId?.toString() || "",
-      tagIds: device.tags?.map(tag => tag.tagId.toString()) || []
+      tagIds: device.tags?.map(tag => tag.tagId.toString()) || [],
+      isSparepart: device.isSparepart || false,
     });
     setShowDeviceForm(true);
   };
 
   const handleDeleteDevice = async (device: Device) => {
-    if (confirm(`آیا مطمئن هستید که می‌خواهید دستگاه "${device.name}" را حذف کنید؟`)) {
+    const productType = device.isSparepart ? "قطعه یدکی" : "محصول";
+    if (confirm(`آیا مطمئن هستید که می‌خواهید ${productType} "${device.name}" را حذف کنید؟`)) {
       const success = await deleteDevice(device.id);
       if (success) {
-        toast.success("دستگاه با موفقیت حذف شد!");
+        toast.success(`${productType} با موفقیت حذف شد!`);
       }
+    }
+  };
+
+  // Add price update handler
+  const handlePriceUpdate = async (updates: Array<{ id: number; price: number; type: 'model' }>) => {
+    try {
+      const response = await fetch('/api/devices/prices/bulk', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ updates }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'خطا در به‌روزرسانی قیمت‌ها');
+      }
+
+      const result = await response.json();
+      
+      // Refresh data
+      fetchDevices({ page: currentPage, limit: ITEMS_PER_PAGE });
+      fetchDeviceModels({ page: modelsPage, limit: ITEMS_PER_PAGE });
+
+      return result;
+    } catch (error) {
+      console.error('Error updating prices:', error);
+      throw error;
     }
   };
 
@@ -589,8 +668,8 @@ export default function DevicesPage() {
     <div className="container mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold">مدیریت دستگاه‌های لیزر</h1>
-          <p className="text-muted-foreground">مدیریت دستگاه‌ها، مدل‌ها، توان‌ها و متریال‌ها</p>
+          <h1 className="text-3xl font-bold">مدیریت محصولات لیزر</h1>
+          <p className="text-muted-foreground">مدیریت محصولات، مدل‌ها، توان‌ها و متریال‌ها</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={showDeviceForm} onOpenChange={(open) => {
@@ -611,37 +690,52 @@ export default function DevicesPage() {
                 galleryId: "",
                 deviceTypeId: "",
                 categoryId: "",
-                tagIds: []
+                tagIds: [],
+                isSparepart: false,
               });
             }
           }}>
           <DialogTrigger asChild>
               <Button>
               <Plus className="mr-2 h-4 w-4" />
-                افزودن دستگاه
+                افزودن محصول
             </Button>
           </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editingDevice ? "ویرایش دستگاه" : "افزودن دستگاه جدید"}</DialogTitle>
+              <DialogTitle>{editingDevice ? "ویرایش محصول" : "افزودن محصول جدید"}</DialogTitle>
               <DialogDescription>
-                {editingDevice ? "اطلاعات دستگاه را ویرایش کنید" : "اطلاعات اصلی دستگاه را وارد کنید"}
+                {editingDevice ? "اطلاعات محصول را ویرایش کنید" : "اطلاعات اصلی محصول را وارد کنید"}
               </DialogDescription>
             </DialogHeader>
             
               <div className="space-y-6">
+                {/* چک‌باکس قطعه یدکی */}
+                <div className="flex items-center space-x-2 space-x-reverse">
+                  <input
+                    type="checkbox"
+                    id="isSparepart"
+                    checked={deviceFormData.isSparepart}
+                    onChange={(e) => handleDeviceInputChange("isSparepart", e.target.checked)}
+                    className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary"
+                  />
+                  <Label htmlFor="isSparepart" className="text-sm font-medium">
+                    این محصول قطعه یدکی است
+                  </Label>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="deviceName">نام دستگاه *</Label>
+                    <Label htmlFor="deviceName">نام محصول *</Label>
                     <Input
                       id="deviceName"
                       value={deviceFormData.name}
                       onChange={(e) => handleDeviceInputChange("name", e.target.value)}
-                      placeholder="مثال: دستگاه لیزر فیبر"
+                      placeholder={deviceFormData.isSparepart ? "مثال: لنز لیزر 50mm" : "مثال: دستگاه لیزر فیبر"}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="deviceType">نوع دستگاه *</Label>
+                    <Label htmlFor="deviceType">نوع محصول *</Label>
                     <Select value={deviceFormData.deviceTypeId} onValueChange={(value) => handleDeviceInputChange("deviceTypeId", value)}>
                       <SelectTrigger>
                         <SelectValue placeholder="انتخاب کنید" />
@@ -663,7 +757,7 @@ export default function DevicesPage() {
                     id="deviceTypeText"
                     value={deviceFormData.type}
                     onChange={(e) => handleDeviceInputChange("type", e.target.value)}
-                    placeholder="مثال: فیبر 1000 وات"
+                    placeholder={deviceFormData.isSparepart ? "مثال: لنز، آینه، فیلتر" : "مثال: فیبر 1000 وات"}
                   />
                 </div>
                 
@@ -673,7 +767,7 @@ export default function DevicesPage() {
                     id="deviceSlug"
                     value={deviceFormData.slug}
                     onChange={(e) => handleDeviceInputChange("slug", e.target.value)}
-                    placeholder="مثال: fiber-laser-device-1000w"
+                    placeholder={deviceFormData.isSparepart ? "مثال: laser-lens-50mm" : "مثال: fiber-laser-device-1000w"}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     شناسه منحصر به فرد برای URL محصول (فقط حروف، اعداد و خط تیره)
@@ -683,13 +777,13 @@ export default function DevicesPage() {
                 <ImageUpload
                   value={typeof deviceFormData.image === 'string' ? deviceFormData.image : ''}
                   onChange={(value) => handleDeviceInputChange("image", value)}
-                  placeholder="تصویر دستگاه"
+                  placeholder={deviceFormData.isSparepart ? "تصویر قطعه یدکی" : "تصویر دستگاه"}
                   category="devices"
                   uploadOnSubmit={true}
                 />
                 
                 <div>
-                  <Label>گالری دستگاه</Label>
+                  <Label>گالری محصول</Label>
                   <Select value={deviceFormData.galleryId} onValueChange={(value) => handleDeviceInputChange("galleryId", value)}>
                     <SelectTrigger>
                       <SelectValue placeholder="انتخاب گالری (اختیاری)" />
@@ -706,69 +800,74 @@ export default function DevicesPage() {
                 </div>
                 
                 <div>
-                  <Label>توضیحات دستگاه</Label>
+                  <Label>توضیحات محصول</Label>
                   <RichTextEditor
                     value={deviceFormData.description}
                     onChange={(value) => handleDeviceInputChange("description", value)}
-                    placeholder="توضیحات کامل دستگاه را وارد کنید..."
+                    placeholder={deviceFormData.isSparepart ? "توضیحات کامل قطعه یدکی را وارد کنید..." : "توضیحات کامل دستگاه را وارد کنید..."}
                     className="mt-2"
                   />
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="deviceWeight">وزن (کیلوگرم)</Label>
-                    <Input
-                      id="deviceWeight"
-                      type="number"
-                      value={deviceFormData.weight}
-                      onChange={(e) => handleDeviceInputChange("weight", e.target.value)}
-                      placeholder="1200"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="deviceVoltage">ولتاژ</Label>
-                    <Input
-                      id="deviceVoltage"
-                      value={deviceFormData.voltage}
-                      onChange={(e) => handleDeviceInputChange("voltage", e.target.value)}
-                      placeholder="220V/380V"
-                    />
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="deviceLength">طول (سانتی‌متر)</Label>
-                    <Input
-                      id="deviceLength"
-                      type="number"
-                      value={deviceFormData.length}
-                      onChange={(e) => handleDeviceInputChange("length", e.target.value)}
-                      placeholder="200"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="deviceWidth">عرض (سانتی‌متر)</Label>
-                    <Input
-                      id="deviceWidth"
-                      type="number"
-                      value={deviceFormData.width}
-                      onChange={(e) => handleDeviceInputChange("width", e.target.value)}
-                      placeholder="150"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="deviceHeight">ارتفاع (سانتی‌متر)</Label>
-                    <Input
-                      id="deviceHeight"
-                      type="number"
-                      value={deviceFormData.height}
-                      onChange={(e) => handleDeviceInputChange("height", e.target.value)}
-                      placeholder="180"
-                    />
-                  </div>
-                </div>
+                {/* فیلدهای ابعاد و وزن فقط برای دستگاه‌ها */}
+                {!deviceFormData.isSparepart && (
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="deviceWeight">وزن (کیلوگرم)</Label>
+                        <Input
+                          id="deviceWeight"
+                          type="number"
+                          value={deviceFormData.weight}
+                          onChange={(e) => handleDeviceInputChange("weight", e.target.value)}
+                          placeholder="1200"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="deviceVoltage">ولتاژ</Label>
+                        <Input
+                          id="deviceVoltage"
+                          value={deviceFormData.voltage}
+                          onChange={(e) => handleDeviceInputChange("voltage", e.target.value)}
+                          placeholder="220V/380V"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="deviceLength">طول (سانتی‌متر)</Label>
+                        <Input
+                          id="deviceLength"
+                          type="number"
+                          value={deviceFormData.length}
+                          onChange={(e) => handleDeviceInputChange("length", e.target.value)}
+                          placeholder="200"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="deviceWidth">عرض (سانتی‌متر)</Label>
+                        <Input
+                          id="deviceWidth"
+                          type="number"
+                          value={deviceFormData.width}
+                          onChange={(e) => handleDeviceInputChange("width", e.target.value)}
+                          placeholder="150"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="deviceHeight">ارتفاع (سانتی‌متر)</Label>
+                        <Input
+                          id="deviceHeight"
+                          type="number"
+                          value={deviceFormData.height}
+                          onChange={(e) => handleDeviceInputChange("height", e.target.value)}
+                          placeholder="180"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-6">
@@ -858,11 +957,20 @@ export default function DevicesPage() {
         </div>
       </div>
 
+      {/* Excel Operations Component */}
+      <div className="mb-6">
+        <ExcelOperations
+          devices={devices || []}
+          models={models || []}
+          onPriceUpdate={handlePriceUpdate}
+        />
+      </div>
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="devices" className="flex items-center gap-2">
             <Package className="h-4 w-4" />
-            دستگاه‌ها
+            محصولات
           </TabsTrigger>
           <TabsTrigger value="models" className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
@@ -874,7 +982,7 @@ export default function DevicesPage() {
           </TabsTrigger>
           <TabsTrigger value="device-types" className="flex items-center gap-2">
             <Thermometer className="h-4 w-4" />
-            انواع دستگاه
+            انواع محصول
           </TabsTrigger>
         </TabsList>
 
@@ -882,20 +990,21 @@ export default function DevicesPage() {
           <div className="flex justify-between items-center">
             <div className="flex gap-4">
               <Input
-                placeholder="جستجو در دستگاه‌ها..."
+                placeholder="جستجو در محصولات..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-64"
               />
               <Select value={selectedType} onValueChange={setSelectedType}>
                 <SelectTrigger className="w-48">
-                  <SelectValue placeholder="نوع دستگاه" />
+                  <SelectValue placeholder="نوع محصول" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">همه انواع</SelectItem>
                   <SelectItem value="fiber">فیبر</SelectItem>
                   <SelectItem value="co2">CO2</SelectItem>
                   <SelectItem value="yag">YAG</SelectItem>
+                  <SelectItem value="sparepart">قطعات یدکی</SelectItem>
                 </SelectContent>
               </Select>
               <Button onClick={handleSearch}>جستجو</Button>
@@ -904,16 +1013,16 @@ export default function DevicesPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>دستگاه‌های لیزر</CardTitle>
+              <CardTitle>محصولات لیزر</CardTitle>
               <CardDescription>
-                لیست تمام دستگاه‌های لیزر موجود در سیستم
+                لیست تمام محصولات و قطعات یدکی موجود در سیستم
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>نام دستگاه</TableHead>
+                    <TableHead>نام محصول</TableHead>
                     <TableHead>نوع</TableHead>
                     <TableHead>توضیحات</TableHead>
                     <TableHead>ابعاد</TableHead>
@@ -925,7 +1034,16 @@ export default function DevicesPage() {
                 <TableBody>
                   {(devices || []).map((device) => (
                     <TableRow key={device.id}>
-                      <TableCell className="font-medium">{device.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          {device.name}
+                          {device.isSparepart && (
+                            <Badge variant="secondary" className="text-xs">
+                              قطعه یدکی
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="secondary">{device.type}</Badge>
                       </TableCell>
@@ -968,6 +1086,7 @@ export default function DevicesPage() {
                             onClick={() => {
                               setSelectedDeviceId(device.id);
                               setFormDeviceId(device.id);
+                              setIsSelectedDeviceSparepart(device.isSparepart || false);
                               setShowModelForm(true);
                             }}
                           >
@@ -1003,6 +1122,19 @@ export default function DevicesPage() {
                   ))}
                 </TableBody>
               </Table>
+              
+              {/* Pagination for devices */}
+              {devicesPagination && (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={devicesPagination.page}
+                    totalPages={devicesPagination.pages}
+                    onPageChange={handlePageChange}
+                    total={devicesPagination.total}
+                    limit={devicesPagination.limit}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1012,7 +1144,7 @@ export default function DevicesPage() {
             <CardHeader>
               <CardTitle>مدل‌های دستگاه</CardTitle>
               <CardDescription>
-                لیست تمام مدل‌های دستگاه‌های لیزر
+              لیست تمام مدل‌های محصولات
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1107,6 +1239,19 @@ export default function DevicesPage() {
                   ))}
                 </TableBody>
               </Table>
+              
+              {/* Pagination for models */}
+              {modelsPagination && (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={modelsPage}
+                    totalPages={modelsPagination.pages}
+                    onPageChange={handleModelsPageChange}
+                    total={modelsPagination.total}
+                    limit={ITEMS_PER_PAGE}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1162,6 +1307,19 @@ export default function DevicesPage() {
                   ))}
                 </TableBody>
               </Table>
+              
+              {/* Pagination for materials */}
+              {materialsPagination && (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={materialsPagination.page}
+                    totalPages={materialsPagination.pages}
+                    onPageChange={handleMaterialsPageChange}
+                    total={materialsPagination.total}
+                    limit={materialsPagination.limit}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1169,9 +1327,9 @@ export default function DevicesPage() {
         <TabsContent value="device-types" className="space-y-6">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="text-lg font-medium">انواع دستگاه</h3>
+              <h3 className="text-lg font-medium">انواع محصول</h3>
               <p className="text-sm text-muted-foreground">
-                انواع مختلف دستگاه‌های لیزر را مدیریت کنید
+                انواع مختلف محصولات لیزر را مدیریت کنید
               </p>
             </div>
             <Dialog open={showDeviceTypeForm} onOpenChange={(open) => {
@@ -1184,30 +1342,30 @@ export default function DevicesPage() {
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
-                  افزودن نوع دستگاه
+                  افزودن نوع محصول
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>
-                    {editingDeviceType ? "ویرایش نوع دستگاه" : "افزودن نوع دستگاه جدید"}
+                    {editingDeviceType ? "ویرایش نوع محصول" : "افزودن نوع محصول جدید"}
                   </DialogTitle>
                   <DialogDescription>
                     {editingDeviceType 
-                      ? "اطلاعات نوع دستگاه را ویرایش کنید"
-                      : "نوع جدیدی از دستگاه‌های لیزر اضافه کنید"
+                      ? "اطلاعات نوع محصول را ویرایش کنید"
+                      : "نوع جدیدی از محصولات لیزر اضافه کنید"
                     }
                   </DialogDescription>
                 </DialogHeader>
                 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="deviceTypeName">نام نوع دستگاه *</Label>
+                    <Label htmlFor="deviceTypeName">نام نوع محصول *</Label>
                     <Input
                       id="deviceTypeName"
                       value={deviceTypeFormData.name}
                       onChange={(e) => setDeviceTypeFormData(prev => ({ ...prev, name: e.target.value }))}
-                      placeholder="مثال: فیبر، CO2، UV"
+                      placeholder="مثال: فیبر، CO2، UV، لنز، آینه"
                     />
                   </div>
                   
@@ -1217,7 +1375,7 @@ export default function DevicesPage() {
                       id="deviceTypeDescription"
                       value={deviceTypeFormData.description}
                       onChange={(e) => setDeviceTypeFormData(prev => ({ ...prev, description: e.target.value }))}
-                      placeholder="توضیحات نوع دستگاه..."
+                      placeholder="توضیحات نوع محصول..."
                       rows={3}
                     />
                 </div>
@@ -1225,13 +1383,13 @@ export default function DevicesPage() {
                   <ImageUpload
                     value={typeof deviceTypeFormData.image === 'string' ? deviceTypeFormData.image : ''}
                     onChange={(value) => setDeviceTypeFormData(prev => ({ ...prev, image: value }))}
-                    placeholder="تصویر نوع دستگاه"
+                    placeholder="تصویر نوع محصول"
                     category="device-types"
                     uploadOnSubmit={true}
                   />
 
               <div>
-                    <Label htmlFor="parentDeviceType">نوع دستگاه والد</Label>
+                    <Label htmlFor="parentDeviceType">نوع محصول والد</Label>
                     <Select 
                       value={deviceTypeFormData.parentId} 
                       onValueChange={(value) => setDeviceTypeFormData(prev => ({ 
@@ -1278,7 +1436,7 @@ export default function DevicesPage() {
               ) : (
                 <div className="flex items-center">
                   <Save className="w-4 h-4 mr-2" />
-                        ذخیره نوع دستگاه
+                        ذخیره نوع محصول
                 </div>
               )}
             </Button>
@@ -1302,6 +1460,7 @@ export default function DevicesPage() {
         if (!open) {
           setEditingModel(null);
           setFormDeviceId(null);
+          setIsSelectedDeviceSparepart(false);
           setModelFormData({
             deviceId: 0,
             modelName: "",
@@ -1315,6 +1474,8 @@ export default function DevicesPage() {
             laserWavelength: "",
             coolingType: "",
             additionalSpecs: "",
+            maxSpeedMeterPerMin: "",
+            maxAcceleration: "",
             applications: [],
             materialCapabilities: []
           });
@@ -1351,7 +1512,9 @@ export default function DevicesPage() {
                   value={formDeviceId?.toString() || ""} 
                   onValueChange={(value) => {
                     const deviceId = parseInt(value);
+                    const selectedDevice = devices?.find(d => d.id === deviceId);
                     setFormDeviceId(deviceId);
+                    setIsSelectedDeviceSparepart(selectedDevice?.isSparepart || false);
                     handleModelInputChange("deviceId", deviceId.toString());
                   }}
                 >
@@ -1361,7 +1524,7 @@ export default function DevicesPage() {
                   <SelectContent>
                     {(devices || []).map((device) => (
                       <SelectItem key={device.id} value={device.id.toString()}>
-                        {device.name}
+                        {device.name} {device.isSparepart ? '(قطعه یدکی)' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1371,13 +1534,13 @@ export default function DevicesPage() {
 
             <div className="grid grid-cols-3 gap-4">
               <div>
-                <Label htmlFor="powerWatt">توان (وات) *</Label>
+                <Label htmlFor="powerWatt">توان (وات) {!isSelectedDeviceSparepart ? "*" : "(اختیاری)"}</Label>
                 <Input
                   id="powerWatt"
                   type="number"
                   value={modelFormData.powerWatt}
                   onChange={(e) => handleModelInputChange("powerWatt", e.target.value)}
-                  placeholder="1000"
+                  placeholder={isSelectedDeviceSparepart ? "مثال: 50" : "1000"}
                 />
               </div>
               <div>
@@ -1390,37 +1553,41 @@ export default function DevicesPage() {
                   placeholder="50000000"
                 />
               </div>
-              <div>
-                <Label htmlFor="laserWavelength">طول موج لیزر</Label>
-                <Input
-                  id="laserWavelength"
-                  value={modelFormData.laserWavelength}
-                  onChange={(e) => handleModelInputChange("laserWavelength", e.target.value)}
-                  placeholder="1064nm"
-                />
-              </div>
+              {!isSelectedDeviceSparepart && (
+                <div>
+                  <Label htmlFor="laserWavelength">طول موج لیزر</Label>
+                  <Input
+                    id="laserWavelength"
+                    value={modelFormData.laserWavelength}
+                    onChange={(e) => handleModelInputChange("laserWavelength", e.target.value)}
+                    placeholder="1064nm"
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="sourceType">نوع منبع</Label>
-                <Input
-                  id="sourceType"
-                  value={modelFormData.sourceType}
-                  onChange={(e) => handleModelInputChange("sourceType", e.target.value)}
-                  placeholder="فیبر"
-                />
+            {!isSelectedDeviceSparepart && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="sourceType">نوع منبع</Label>
+                  <Input
+                    id="sourceType"
+                    value={modelFormData.sourceType}
+                    onChange={(e) => handleModelInputChange("sourceType", e.target.value)}
+                    placeholder="فیبر"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="coolingType">نوع خنک‌کننده</Label>
+                  <Input
+                    id="coolingType"
+                    value={modelFormData.coolingType}
+                    onChange={(e) => handleModelInputChange("coolingType", e.target.value)}
+                    placeholder="آب"
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="coolingType">نوع خنک‌کننده</Label>
-                <Input
-                  id="coolingType"
-                  value={modelFormData.coolingType}
-                  onChange={(e) => handleModelInputChange("coolingType", e.target.value)}
-                  placeholder="آب"
-                />
-              </div>
-            </div>
+            )}
 
             {/* Temperature Range */}
             <div className="grid grid-cols-2 gap-4">
@@ -1470,16 +1637,44 @@ export default function DevicesPage() {
               </div>
             </div>
 
+            {/* Performance Fields - فقط برای دستگاه‌ها */}
+            {!isSelectedDeviceSparepart && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="maxSpeedMeterPerMin">حداکثر سرعت (متر در دقیقه)</Label>
+                  <Input
+                    id="maxSpeedMeterPerMin"
+                    type="number"
+                    step="0.1"
+                    value={modelFormData.maxSpeedMeterPerMin}
+                    onChange={(e) => handleModelInputChange("maxSpeedMeterPerMin", e.target.value)}
+                    placeholder="120"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="maxAcceleration">حداکثر شتاب</Label>
+                  <Input
+                    id="maxAcceleration"
+                    type="number"
+                    step="0.001"
+                    value={modelFormData.maxAcceleration}
+                    onChange={(e) => handleModelInputChange("maxAcceleration", e.target.value)}
+                    placeholder="2.500"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Applications */}
             <div>
-              <Label>کاربردها</Label>
+              <Label>کاربردها {isSelectedDeviceSparepart && "(اختیاری)"}</Label>
               <div className="space-y-2">
                 {modelFormData.applications.map((app, index) => (
                   <div key={index} className="flex gap-2">
                     <Input
                       value={app}
                       onChange={(e) => handleApplicationChange(index, e.target.value)}
-                      placeholder="مثال: برش فلزات"
+                      placeholder={isSelectedDeviceSparepart ? "مثال: تعمیر دستگاه لیزر" : "مثال: برش فلزات"}
                     />
                     <Button
                       type="button"
@@ -1503,71 +1698,73 @@ export default function DevicesPage() {
               </div>
             </div>
 
-            {/* Material Capabilities */}
-            <div>
-              <Label>قابلیت‌های متریال</Label>
-              <div className="space-y-3">
-                {modelFormData.materialCapabilities.map((capability, index) => (
-                  <div key={index} className="grid grid-cols-4 gap-2 p-3 border rounded-lg">
-                    <div>
-                      <Label className="text-xs">متریال</Label>
-                      <Select
-                        value={capability.materialId}
-                        onValueChange={(value) => handleMaterialCapabilityChange(index, "materialId", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="انتخاب" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(materials || []).map((material) => (
-                            <SelectItem key={material.id} value={material.id.toString()}>
-                              {material.materialName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+            {/* Material Capabilities - فقط برای دستگاه‌ها */}
+            {!isSelectedDeviceSparepart && (
+              <div>
+                <Label>قابلیت‌های متریال</Label>
+                <div className="space-y-3">
+                  {modelFormData.materialCapabilities.map((capability, index) => (
+                    <div key={index} className="grid grid-cols-4 gap-2 p-3 border rounded-lg">
+                      <div>
+                        <Label className="text-xs">متریال</Label>
+                        <Select
+                          value={capability.materialId}
+                          onValueChange={(value) => handleMaterialCapabilityChange(index, "materialId", value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="انتخاب" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(materials || []).map((material) => (
+                              <SelectItem key={material.id} value={material.id.toString()}>
+                                {material.materialName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-xs">حداقل ضخامت (mm)</Label>
+                        <Input
+                          type="number"
+                          value={capability.minThickness}
+                          onChange={(e) => handleMaterialCapabilityChange(index, "minThickness", e.target.value)}
+                          placeholder="0.5"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">حداکثر ضخامت (mm)</Label>
+                        <Input
+                          type="number"
+                          value={capability.maxThickness}
+                          onChange={(e) => handleMaterialCapabilityChange(index, "maxThickness", e.target.value)}
+                          placeholder="20"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => removeMaterialCapability(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                    <div>
-                      <Label className="text-xs">حداقل ضخامت (mm)</Label>
-                      <Input
-                        type="number"
-                        value={capability.minThickness}
-                        onChange={(e) => handleMaterialCapabilityChange(index, "minThickness", e.target.value)}
-                        placeholder="0.5"
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">حداکثر ضخامت (mm)</Label>
-                      <Input
-                        type="number"
-                        value={capability.maxThickness}
-                        onChange={(e) => handleMaterialCapabilityChange(index, "maxThickness", e.target.value)}
-                        placeholder="20"
-                      />
-                    </div>
-                    <div className="flex items-end">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={() => removeMaterialCapability(index)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={addMaterialCapability}
-                  className="w-full"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  افزودن قابلیت متریال
-                </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addMaterialCapability}
+                    className="w-full"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    افزودن قابلیت متریال
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Additional Specs */}
             <div>

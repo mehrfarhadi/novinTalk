@@ -41,7 +41,7 @@ const MapComponent = dynamic(
 );
 
 const contactInfo = {
-  phone: "021-44206363, 021-44208520 | 09121232969, 09122705930",
+  phone: "02144238530 , ۰۹۱۲۰۹۳۲۵۶۲, 02144293470, 02144293470",
   email: "Hadi.business.group@gmail.com",
   workingHours:
     "شنبه تا چهارشنبه: ۸:۳۰ الی ۱۷:۰۰ و پنجشنبه: ۸:۳۰ الی ۱۲:۳۰",
@@ -153,113 +153,113 @@ export function ContactSection({ isFullPage = false }: { isFullPage?: boolean })
         </motion.div>
 
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
-          {/* فرم پیام فقط برای ارتباط با ما */}
-          {isFullPage ? (
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="space-y-8"
-            >
-              <div className="bg-card rounded-2xl shadow-xl p-8 border border-border">
-                <div className="flex items-center mb-6">
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mr-4">
-                    <MessageCircle className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground">ارسال پیام</h3>
-                    <p className="text-muted-foreground">پیام خود را برای ما ارسال کنید</p>
-                  </div>
+          {/* فرم پیام - همیشه نمایش داده شود */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="space-y-8"
+          >
+            <div className="bg-card rounded-2xl shadow-xl p-8 border border-border">
+              <div className="flex items-center mb-6">
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center ml-4">
+                  <MessageCircle className="w-6 h-6 text-primary" />
                 </div>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div>
-                    <label
-                      htmlFor="name"
-                      className="block text-sm font-medium text-foreground mb-2"
-                    >
-                      نام و نام خانوادگی
-                    </label>
-                    <Input
-                      id="name"
-                      type="text"
-                      value={formData.name}
-                      onChange={(e) => handleInputChange("name", e.target.value)}
-                      placeholder="نام خود را وارد کنید"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="phone"
-                      className="block text-sm font-medium text-foreground mb-2"
-                    >
-                      شماره تلفن
-                    </label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange("phone", e.target.value)}
-                      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="message"
-                      className="block text-sm font-medium text-foreground mb-2"
-                    >
-                      پیام
-                    </label>
-                    <Textarea
-                      id="message"
-                      value={formData.message}
-                      onChange={(e) =>
-                        handleInputChange("message", e.target.value)
-                      }
-                      placeholder="پیام خود را بنویسید..."
-                      required
-                      rows={5}
-                    />
-                  </div>
-                  <Button type="submit" disabled={isSubmitting} className="w-full h-12">
-                    {isSubmitting ? (
-                      <div className="flex items-center">
-                        <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin ml-2"></div>
-                        در حال ارسال...
-                      </div>
-                    ) : (
-                      <div className="flex items-center">
-                        <Send className="w-4 h-4 ml-2" />
-                        ارسال پیام
-                      </div>
-                    )}
-                  </Button>
-                </form>
-                <AnimatePresence>
-                  {isSubmitted && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center"
-                    >
-                      <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
-                      <span className="text-green-800 font-medium">
-                        پیام شما با موفقیت ارسال شد!
-                      </span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <div>
+                  <h3 className="text-xl font-bold text-foreground">
+                    {isFullPage ? "ارسال پیام" : "تماس سریع"}
+                  </h3>
+                  <p className="text-muted-foreground">
+                    {isFullPage ? "پیام خود را برای ما ارسال کنید" : "با ما در تماس باشید"}
+                  </p>
+                </div>
               </div>
-            </motion.div>
-          ) : null}
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div>
+                  <label
+                    htmlFor="name"
+                    className="block text-sm font-medium text-foreground mb-2"
+                  >
+                    نام و نام خانوادگی (اختیاری)
+                  </label>
+                  <Input
+                    id="name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
+                    placeholder="نام خود را وارد کنید"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="phone"
+                    className="block text-sm font-medium text-foreground mb-2"
+                  >
+                    شماره تلفن *
+                  </label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => handleInputChange("phone", e.target.value)}
+                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="message"
+                    className="block text-sm font-medium text-foreground mb-2"
+                  >
+                    پیام (اختیاری)
+                  </label>
+                  <Textarea
+                    id="message"
+                    value={formData.message}
+                    onChange={(e) =>
+                      handleInputChange("message", e.target.value)
+                    }
+                    placeholder="پیام خود را بنویسید..."
+                    rows={isFullPage ? 5 : 3}
+                  />
+                </div>
+                <Button type="submit" disabled={isSubmitting} className="w-full h-12">
+                  {isSubmitting ? (
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin ml-2"></div>
+                      در حال ارسال...
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <Send className="w-4 h-4 ml-2" />
+                      ارسال پیام
+                    </div>
+                  )}
+                </Button>
+              </form>
+              <AnimatePresence>
+                {isSubmitted && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center"
+                  >
+                    <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
+                    <span className="text-green-800 font-medium">
+                      پیام شما با موفقیت ارسال شد!
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
 
-          {/* Contact Info & Map */}
+          {/* Contact Info & Map - سمت راست */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
             className="space-y-8"
           >
             {/* Contact Info */}
@@ -322,6 +322,7 @@ export function ContactSection({ isFullPage = false }: { isFullPage?: boolean })
                 </div>
               </div>
             </div>
+            
             {/* Map */}
             <div className="bg-card rounded-2xl shadow-xl overflow-hidden border border-border">
               <div className="p-6 border-b border-border">
@@ -332,7 +333,7 @@ export function ContactSection({ isFullPage = false }: { isFullPage?: boolean })
                   <h4 className="font-bold text-foreground">موقعیت ما روی نقشه</h4>
                 </div>
               </div>
-              <div className="h-64 lg:h-80 relative">
+              <div className={cn("relative", isFullPage ? "h-64 lg:h-80" : "h-48 lg:h-64")}>
                 <MapComponent
                   coordinates={contactInfo.coordinates}
                   address={contactInfo.address}
@@ -344,5 +345,193 @@ export function ContactSection({ isFullPage = false }: { isFullPage?: boolean })
         </div>
       </div>
     </section>
+  );
+}
+
+// Price Request Modal Component
+export function PriceRequestModal({ 
+  isOpen, 
+  onClose, 
+  productName 
+}: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  productName?: string;
+}) {
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    message: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...formData,
+          productName: productName,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setIsSubmitted(true);
+        setFormData({ name: "", phone: "", message: "" });
+        setTimeout(() => {
+          setIsSubmitted(false);
+          onClose();
+        }, 2000);
+      } else {
+        throw new Error(data.error || "خطا در ارسال درخواست");
+      }
+    } catch (error) {
+      console.error("Price request error:", error);
+      const errorMessage = error instanceof Error ? error.message : "خطا در ارسال درخواست. لطفاً دوباره تلاش کنید.";
+      alert(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleInputChange = (field: string, value: string) => {
+    if (field === "phone") {
+      const phoneRegex = /^[۰-۹0-9\s\-\(\)]+$/;
+      if (value === "" || phoneRegex.test(value)) {
+        setFormData((prev) => ({ ...prev, [field]: value }));
+      }
+    } else {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+      >
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center ml-4">
+                <Phone className="w-6 h-6 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">درخواست قیمت</h3>
+                {productName && (
+                  <p className="text-sm text-gray-600 mt-1">برای محصول: {productName}</p>
+                )}
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+
+          {isSubmitted ? (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center py-8"
+            >
+              <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
+              <h4 className="text-lg font-semibold text-gray-900 mb-2">
+                درخواست شما ارسال شد!
+              </h4>
+              <p className="text-gray-600">
+                کارشناسان ما در اسرع وقت با شما تماس خواهند گرفت.
+              </p>
+            </motion.div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  نام و نام خانوادگی (اختیاری)
+                </label>
+                <Input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange("name", e.target.value)}
+                  placeholder="نام خود را وارد کنید"
+                  className="w-full"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  شماره تلفن *
+                </label>
+                <Input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => handleInputChange("phone", e.target.value)}
+                  placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                  required
+                  className="w-full"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  پیام (اختیاری)
+                </label>
+                <Textarea
+                  value={formData.message}
+                  onChange={(e) => handleInputChange("message", e.target.value)}
+                  placeholder="توضیحات اضافی در مورد درخواست خود..."
+                  rows={3}
+                  className="w-full"
+                />
+              </div>
+              
+              <div className="flex space-x-3 space-x-reverse pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onClose}
+                  className="flex-1"
+                  disabled={isSubmitting}
+                >
+                  انصراف
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1"
+                >
+                  {isSubmitting ? (
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin ml-2"></div>
+                      در حال ارسال...
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <Send className="w-4 h-4 ml-2" />
+                      ارسال درخواست
+                    </div>
+                  )}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </motion.div>
+    </div>
   );
 }

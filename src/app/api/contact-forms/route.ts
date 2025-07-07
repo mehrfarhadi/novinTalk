@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendContactFormNotification } from "@/lib/email";
 
 export async function GET() {
   try {
@@ -40,6 +41,25 @@ export async function POST(request: NextRequest) {
         pageName,
         isContacted: false
       }
+    });
+
+    // Send email notification to admin (async, don't wait for it)
+    sendContactFormNotification({
+      id: contactForm.id,
+      name: contactForm.name,
+      phone: contactForm.phone,
+      email: contactForm.email,
+      message: contactForm.message,
+      pageName: contactForm.pageName,
+      createdAt: contactForm.createdAt,
+    }).then((result) => {
+      if (result.success) {
+        console.log(`Email notification sent for contact form #${contactForm.id}`);
+      } else {
+        console.log(`Failed to send email notification for contact form #${contactForm.id}:`, result.message);
+      }
+    }).catch((error) => {
+      console.error(`Error sending email notification for contact form #${contactForm.id}:`, error);
     });
 
     return NextResponse.json(contactForm);

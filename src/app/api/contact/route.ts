@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { sendContactFormNotification } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, phone, message } = body;
+    const { name, phone, message, productName } = body;
 
-    // Validation
-    if (!name || !phone || !message) {
+    // Validation - only phone is required
+    if (!phone) {
       return NextResponse.json(
-        { error: 'تمام فیلدها الزامی هستند' },
+        { error: 'شماره تلفن الزامی است' },
         { status: 400 }
       );
     }
@@ -38,20 +39,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Create message content
+    let messageContent = message?.trim() || '';
+    if (productName) {
+      messageContent = `درخواست قیمت برای محصول: ${productName}\n\n${messageContent}`;
+    }
+
     // Save to database using our ContactForm model
     const contactForm = await prisma.contactForm.create({
       data: {
-        name: name.trim(),
+        name: name?.trim() || 'کاربر',
         phone: cleanPhone,
-        message: message.trim(),
-        pageName: 'contact',
+        message: messageContent || 'درخواست تماس',
+        pageName: productName ? 'product-price-request' : 'contact',
         isContacted: false
       }
     });
 
+    // Send email notification to admin (async, don't wait for it)
+    sendContactFormNotification({
+      id: contactForm.id,
+      name: contactForm.name,
+      phone: contactForm.phone,
+      email: contactForm.email,
+      message: contactForm.message,
+      pageName: contactForm.pageName,
+      createdAt: contactForm.createdAt,
+    }).then((result) => {
+      if (result.success) {
+        console.log(`Email notification sent for contact form #${contactForm.id}`);
+      } else {
+        console.log(`Failed to send email notification for contact form #${contactForm.id}:`, result.message);
+      }
+    }).catch((error) => {
+      console.error(`Error sending email notification for contact form #${contactForm.id}:`, error);
+    });
+
     return NextResponse.json(
       { 
-        message: 'پیام با موفقیت ارسال شد',
+        message: 'درخواست شما با موفقیت ارسال شد',
         id: contactForm.id 
       },
       { status: 200 }

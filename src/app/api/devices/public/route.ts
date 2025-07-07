@@ -9,6 +9,23 @@ function serializeData(data: any): any {
   ));
 }
 
+// Helper function to get all descendant device type IDs
+async function getAllDescendantTypeIds(parentId: number): Promise<number[]> {
+  const descendants: number[] = [parentId];
+  
+  const children = await prisma.deviceType.findMany({
+    where: { parentId },
+    select: { id: true }
+  });
+  
+  for (const child of children) {
+    const childDescendants = await getAllDescendantTypeIds(child.id);
+    descendants.push(...childDescendants);
+  }
+  
+  return descendants;
+}
+
 // GET /api/devices/public - دریافت لیست دستگاه‌ها (عمومی - بدون احراز هویت)
 export async function GET(request: NextRequest) {
   try {
@@ -29,7 +46,31 @@ export async function GET(request: NextRequest) {
       where.OR = [
         { name: { contains: search, mode: Prisma.QueryMode.insensitive } },
         { description: { contains: search, mode: Prisma.QueryMode.insensitive } },
-        { type: { contains: search, mode: Prisma.QueryMode.insensitive } }
+        { type: { contains: search, mode: Prisma.QueryMode.insensitive } },
+        // Search in device type names
+        { 
+          deviceType: {
+            name: { contains: search, mode: Prisma.QueryMode.insensitive }
+          }
+        },
+        // Search in model names
+        {
+          models: {
+            some: {
+              modelName: { contains: search, mode: Prisma.QueryMode.insensitive }
+            }
+          }
+        },
+        // Search in tags
+        {
+          tags: {
+            some: {
+              tag: {
+                name: { contains: search, mode: Prisma.QueryMode.insensitive }
+              }
+            }
+          }
+        }
       ];
     }
 
@@ -37,8 +78,14 @@ export async function GET(request: NextRequest) {
       where.type = { contains: type, mode: Prisma.QueryMode.insensitive };
     }
 
+    // Hierarchical device type filtering
     if (deviceTypeId && deviceTypeId !== 'all') {
-      where.deviceTypeId = parseInt(deviceTypeId);
+      const typeId = parseInt(deviceTypeId);
+      const allTypeIds = await getAllDescendantTypeIds(typeId);
+      
+      where.deviceTypeId = {
+        in: allTypeIds
+      };
     }
 
     // Build orderBy object
@@ -55,7 +102,11 @@ export async function GET(request: NextRequest) {
         include: {
           category: true,
           gallery: true,
-          deviceType: true,
+          deviceType: {
+            include: {
+              parent: true
+            }
+          },
           models: {
             include: {
               materialCapabilities: {

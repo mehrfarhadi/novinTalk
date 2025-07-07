@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,29 +7,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// User and Authentication Models
 model User {
-  id            String    @id @default(cuid())
+  id            String            @id @default(cuid())
   name          String?
-  username      String?   @unique
-  email         String?   @unique
+  email         String?           @unique
   emailVerified DateTime?
   image         String?
   password      String?
+  isSuperAdmin  Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  username      String?           @unique
   phone         String?
-  isSuperAdmin  Boolean   @default(false)
   accounts      Account[]
-  sessions      Session[]
-  permissions   Permission[]
-  
-  // Product related relations
-  categories    ProductCategory[]
-  products      Product[]
-  tags          ProductTag[]
   comments      Comment[]
+  permissions   Permission[]
+  categories    ProductCategory[]
+  tags          ProductTag[]
+  products      Product[]
   repairs       Repair[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
 
   @@map("users")
 }
@@ -43,15 +37,14 @@ model Account {
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?
+  access_token      String?
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?
   session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
   @@map("accounts")
@@ -76,72 +69,70 @@ model VerificationToken {
   @@map("verification_tokens")
 }
 
-// Permission Models
 model Permission {
-  id          Int      @id @default(autoincrement())
-  userId      String
-  dataType    String   // e.g., "Samples", "Companies"
-  canRead     Boolean  @default(false)
-  canWrite    Boolean  @default(false)
-  canDelete   Boolean  @default(false)
-  canCreate   Boolean  @default(false)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        Int      @id @default(autoincrement())
+  userId    String
+  dataType  String
+  canRead   Boolean  @default(false)
+  canWrite  Boolean  @default(false)
+  canDelete Boolean  @default(false)
+  canCreate Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, dataType])
   @@map("permissions")
 }
 
-// Company Models
 model Company {
-  id            Int       @id @default(autoincrement())
-  persianName   String
-  englishName   String
-  description   String?
-  category      Category  @relation(fields: [categoryId], references: [id])
-  categoryId    Int
-  contact       Contact   @relation(fields: [contactId], references: [id])
-  contactId     Int
-  postalCode    String    @db.Char(10)
-  phoneNumber   String
-  address       String    @db.Text
-  city          City      @relation(fields: [cityId], references: [id])
-  cityId        Int
-  website       String?
-  tags          Tag[]     @relation("CompanyTags")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id          Int      @id @default(autoincrement())
+  persianName String
+  englishName String
+  categoryId  Int
+  contactId   Int
+  postalCode  String   @db.Char(10)
+  phoneNumber String
+  address     String
+  cityId      Int
+  website     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  description String?
+  category    Category @relation(fields: [categoryId], references: [id])
+  city        City     @relation(fields: [cityId], references: [id])
+  contact     Contact  @relation(fields: [contactId], references: [id])
+  tags        Tag[]    @relation("CompanyTags")
 
   @@map("companies")
 }
 
 model Category {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
-  companies   Company[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  companies Company[]
 
   @@map("categories")
 }
 
 model City {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
-  companies   Company[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  companies Company[]
 
   @@map("cities")
 }
 
 model Tag {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
-  companies   Company[] @relation("CompanyTags")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  companies Company[] @relation("CompanyTags")
 
   @@map("tags")
 }
@@ -153,46 +144,44 @@ model Contact {
   email       String?
   phoneNumber String?
   position    String?
-  companies   Company[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  companies   Company[]
 
   @@map("contacts")
-}  // Product Models
+}
+
 model ProductCategory {
-  id          Int       @id @default(autoincrement())
-  name        String
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  products    Product[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int       @id @default(autoincrement())
+  name      String
+  userId    String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products  Product[]
 
   @@map("product_categories")
 }
 
 model Product {
-  id              Int                   @id @default(autoincrement())
+  id              Int                             @id @default(autoincrement())
   name            String
-  description     String?               @db.Text
+  description     String?
   image           String?
-  slug            String?               @unique
+  slug            String?                         @unique
   userId          String
   categoryId      Int
-  
-  // Relations
-  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category        ProductCategory       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  gallery         ProductGallery[]
-  specifications  ProductSpecification[]
-  videos          ProductVideo[]
-  tags            ProductTagRelation[]
+  createdAt       DateTime                        @default(now())
+  updatedAt       DateTime                        @updatedAt
   comments        Comment[]
+  gallery         ProductGallery[]
   recommendations ProductRecommendationRelation[]
   redirects       ProductRedirect[]
-  
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
+  specifications  ProductSpecification[]
+  tags            ProductTagRelation[]
+  videos          ProductVideo[]
+  category        ProductCategory                 @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user            User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("products")
 }
@@ -203,9 +192,9 @@ model ProductGallery {
   imageAddress String
   alt          String?
   productId    Int
-  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_galleries")
 }
@@ -215,9 +204,9 @@ model ProductSpecification {
   name      String
   price     BigInt
   productId Int
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_specifications")
 }
@@ -234,11 +223,11 @@ model ProductVideo {
 }
 
 model ProductTag {
-  id       Int                    @id @default(autoincrement())
+  id       Int                  @id @default(autoincrement())
   name     String
   userId   String
-  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   products ProductTagRelation[]
+  user     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("product_tags")
 }
@@ -264,8 +253,8 @@ model Recommendation {
 model ProductRecommendationRelation {
   recommendationId Int
   productId        Int
-  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
   product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
 
   @@id([recommendationId, productId])
   @@map("product_recommendation_relations")
@@ -281,22 +270,23 @@ model ProductRedirect {
 }
 
 model Comment {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   sender    String?
   email     String?
-  content   String?  @db.Text
-  isAdmin   Boolean  @default(false)
-  userId    String
+  content   String?
+  rating    Int?
+  isAdmin   Boolean   @default(false)
+  userId    String?   // Make it optional for anonymous comments
   productId Int?
   repairId  Int?
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
-  repair    Repair?  @relation(fields: [repairId], references: [id], onDelete: Cascade)
-  
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  parentId  Int?      // For replies
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  repair    Repair?   @relation(fields: [repairId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
 
   @@map("comments")
 }
@@ -304,314 +294,258 @@ model Comment {
 model Repair {
   id          Int       @id @default(autoincrement())
   name        String
-  description String?   @db.Text
+  description String?
   image       String?
   slug        String?   @unique
   userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  comments    Comment[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  comments    Comment[]
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("repairs")
 }
 
 model ContactForm {
-  id           Int       @id @default(autoincrement())
-  name         String?
-  email        String?
-  phone        String?
-  message      String?   @db.Text
-  pageName     String?
-  isContacted  Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          Int      @id @default(autoincrement())
+  pageName    String?
+  phone       String?
+  createdAt   DateTime @default(now())
+  email       String?
+  isContacted Boolean  @default(false)
+  message     String?
+  name        String?
+  updatedAt   DateTime @updatedAt
 
   @@map("contact_forms")
 }
 
-// Laser Device Models
 model Device {
-  id          Int                 @id @default(autoincrement())
-  name        String
-  slug        String?             @unique // Make slug optional initially
-  type        String
-  description String?             @db.Text
-  weight      Float?
-  length      Float?
-  width       Float?
-  height      Float?
-  voltage     String?
-  image       String?             // Default image for device
-  categoryId  Int?                // Add category relation
-  galleryId   Int?                // Gallery relation
-  deviceTypeId Int?               // Add device type relation
-  
-  // Relations
-  category    DeviceCategory?     @relation(fields: [categoryId], references: [id])
-  gallery     Gallery?            @relation(fields: [galleryId], references: [id])
-  deviceType  DeviceType?         @relation(fields: [deviceTypeId], references: [id])
-  models      DeviceModel[]
+  id            Int                 @id @default(autoincrement())
+  name          String
+  type          String
+  description   String?
+  weight        Float?
+  length        Float?
+  width         Float?
+  height        Float?
+  voltage       String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  image         String?
+  categoryId    Int?
+  galleryId     Int?
+  deviceTypeId  Int?
+  slug          String?             @unique
+  isSparepart   Boolean             @default(false)
   deviceGallery DeviceGallery[]
-  tags        DeviceTagRelation[]
-  
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  models        DeviceModel[]
+  tags          DeviceTagRelation[]
+  category      DeviceCategory?     @relation(fields: [categoryId], references: [id])
+  deviceType    DeviceType?         @relation(fields: [deviceTypeId], references: [id])
+  gallery       Gallery?            @relation(fields: [galleryId], references: [id])
 
   @@map("devices")
 }
 
-// Add Device Type model
 model DeviceType {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
-  description String?   @db.Text
-  image       String?   // Add image field for SVG uploads
-  parentId    Int?      // Add parent reference for hierarchical structure
-  
-  // Relations
-  devices     Device[]
-  parent      DeviceType? @relation("DeviceTypeHierarchy", fields: [parentId], references: [id])
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  description String?
+  image       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  parentId    Int?
+  parent      DeviceType?  @relation("DeviceTypeHierarchy", fields: [parentId], references: [id])
   children    DeviceType[] @relation("DeviceTypeHierarchy")
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  devices     Device[]
 
   @@map("device_types")
 }
 
 model DeviceModel {
-  id                    Int               @id @default(autoincrement())
-  deviceId              Int
-  modelName             String
-  powerWatt             Int?              // Move power to model level
-  sourceType            String?           // Move source type to model level
-  price                 Decimal?          @db.Decimal(18, 2) // Move price to model level
-  workTemperatureMin    Float?
-  workTemperatureMax    Float?
-  humidityMin           Float?
-  humidityMax           Float?
-  laserWavelength       String?
-  coolingType           String?
-  additionalSpecs       String?           @db.Text
-  
-  // Relations
-  device                Device            @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  materialCapabilities  MaterialCapability[]
-  lensHeads             LensHead[]
-  coolingSystems        CoolingSystem[]
-  consumableGases       ConsumableGas[]
-  performance           Performance?
-  applications          DeviceModelApplication[]
-  
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+  id                   Int                      @id @default(autoincrement())
+  deviceId             Int
+  modelName            String
+  workTemperatureMin   Float?
+  workTemperatureMax   Float?
+  humidityMin          Float?
+  humidityMax          Float?
+  laserWavelength      String?
+  coolingType          String?
+  additionalSpecs      String?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  powerWatt            Int?
+  price                Decimal?                 @db.Decimal(18, 2)
+  sourceType           String?
+  consumableGases      ConsumableGas[]
+  coolingSystems       CoolingSystem[]
+  applications         DeviceModelApplication[]
+  device               Device                   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  lensHeads            LensHead[]
+  materialCapabilities MaterialCapability[]
+  performance          Performance?
 
   @@map("device_models")
 }
 
-// Remove LaserPower model and update MaterialCapability to reference DeviceModel directly
 model MaterialCapability {
-  id            Int         @id @default(autoincrement())
-  modelId       Int         // Reference to DeviceModel instead of LaserPower
-  materialId    Int
-  minThickness  Float?
-  maxThickness  Float?
-  
-  // Relations
-  model         DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  material      Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
-  
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id           Int         @id @default(autoincrement())
+  materialId   Int
+  minThickness Float?
+  maxThickness Float?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  modelId      Int
+  material     Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  model        DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
 
   @@map("material_capabilities")
 }
 
-// Remove Price model as price is now in DeviceModel
-
 model Material {
-  id            Int                 @id @default(autoincrement())
-  materialName  String
-  
-  // Relations
-  capabilities  MaterialCapability[]
-  
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  id           Int                  @id @default(autoincrement())
+  materialName String
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  capabilities MaterialCapability[]
 
   @@map("materials")
 }
 
 model LensHead {
-  id          Int         @id @default(autoincrement())
-  modelId     Int
-  headModel   String?
-  lensSize    String?
-  
-  // Relations
-  model       DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id        Int         @id @default(autoincrement())
+  modelId   Int
+  headModel String?
+  lensSize  String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  model     DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
 
   @@map("lens_heads")
 }
 
 model CoolingSystem {
-  id                      Int         @id @default(autoincrement())
-  modelId                 Int
-  type                    String
-  coolingTemperatureMin   Float?
-  coolingTemperatureMax   Float?
-  
-  // Relations
-  model                   DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  
-  createdAt               DateTime    @default(now())
-  updatedAt               DateTime    @updatedAt
+  id                    Int         @id @default(autoincrement())
+  modelId               Int
+  type                  String
+  coolingTemperatureMin Float?
+  coolingTemperatureMax Float?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  model                 DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
 
   @@map("cooling_systems")
 }
 
 model ConsumableGas {
-  id          Int         @id @default(autoincrement())
-  modelId     Int
-  gasType     String
-  
-  // Relations
-  model       DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id        Int         @id @default(autoincrement())
+  modelId   Int
+  gasType   String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  model     DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
 
   @@map("consumable_gases")
 }
 
 model Performance {
-  id          Int         @id @default(autoincrement())
-  modelId     Int         @unique
-  maxSpeed    Float?
-  acceleration Float?
-  
-  // Relations
-  model       DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id                  Int         @id @default(autoincrement())
+  modelId             Int         @unique
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  maxAcceleration     Decimal?    @db.Decimal(10, 3)
+  maxSpeedMeterPerMin Float?
+  model               DeviceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
 
   @@map("performance")
 }
 
 model DeviceModelApplication {
-  id          Int     @id @default(autoincrement())
+  id            Int         @id @default(autoincrement())
   deviceModelId Int
-  application String
-  
-  // Relations
-  deviceModel DeviceModel @relation(fields: [deviceModelId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  application   String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deviceModel   DeviceModel @relation(fields: [deviceModelId], references: [id], onDelete: Cascade)
 
   @@map("device_model_applications")
 }
 
-// Gallery Models
 model Gallery {
-  id          Int       @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   title       String
-  description String?   @db.Text
-  category    String?   // e.g., "devices", "products", "companies"
-  isActive    Boolean   @default(true)
-  
-  // Relations
-  media       GalleryMedia[]
+  description String?
+  category    String?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
   devices     Device[]
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  media       GalleryMedia[]
 
   @@map("galleries")
 }
 
 model GalleryMedia {
-  id          Int       @id @default(autoincrement())
-  galleryId   Int
-  mediaUrl    String
-  mediaType   String    // "image" or "video"
-  altText     String?
-  order       Int       @default(0)
-  isActive    Boolean   @default(true)
-  
-  // Relations
-  gallery     Gallery   @relation(fields: [galleryId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int      @id @default(autoincrement())
+  galleryId Int
+  mediaUrl  String
+  mediaType String
+  altText   String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  gallery   Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
 
   @@map("gallery_media")
 }
 
 model DeviceGallery {
-  id          Int       @id @default(autoincrement())
-  deviceId    Int
-  mediaUrl    String
-  mediaType   String    // "image" or "video"
-  altText     String?
-  order       Int       @default(0)
-  isActive    Boolean   @default(true)
-  
-  // Relations
-  device      Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        Int      @id @default(autoincrement())
+  deviceId  Int
+  altText   String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  mediaType String
+  mediaUrl  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
   @@map("device_galleries")
 }
 
-// Add Device Category model
 model DeviceCategory {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
-  description String?   @db.Text
-  
-  // Relations
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   devices     Device[]
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
 
   @@map("device_categories")
 }
 
-// Add Device Tag model
 model DeviceTag {
-  id          Int                 @id @default(autoincrement())
-  name        String              @unique
-  color       String?             // For UI display
-  
-  // Relations
-  devices     DeviceTagRelation[]
-  
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id        Int                 @id @default(autoincrement())
+  name      String              @unique
+  color     String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  devices   DeviceTagRelation[]
 
   @@map("device_tags")
 }
 
-// Device Tag Relations (Many-to-Many)
 model DeviceTagRelation {
   id        Int       @id @default(autoincrement())
   deviceId  Int
   tagId     Int
-  
-  // Relations
+  createdAt DateTime  @default(now())
   device    Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   tag       DeviceTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
-  
-  createdAt DateTime  @default(now())
 
   @@unique([deviceId, tagId])
   @@map("device_tag_relations")

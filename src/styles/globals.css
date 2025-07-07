@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Persian Font - YekanBakh */
+@font-face {
+  font-family: 'YekanBakh';
+  src: url('/fonts/Yekan.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     /* Light theme colors */
@@ -68,7 +77,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: var(--font-vazirmatn), system-ui, -apple-system, sans-serif;
+    font-family: 'YekanBakh', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -180,7 +189,7 @@
 
 /* Typography improvements */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-vazirmatn), system-ui, -apple-system, sans-serif;
+  font-family: 'YekanBakh', system-ui, -apple-system, sans-serif;
   font-weight: 600;
   line-height: 1.2;
 }

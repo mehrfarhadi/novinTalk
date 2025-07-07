@@ -77,17 +77,17 @@ export default function CategoryFilter({ selectedCategoryId, onCategoryChange }:
         <Button
           variant="outline"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full sm:w-auto justify-between min-w-[200px] bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
+          className="w-full sm:w-auto justify-between min-w-[200px] bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-right"
         >
+          <ChevronDown 
+            className={`w-4 h-4 transition-transform ml-2 ${isOpen ? 'rotate-180' : ''}`} 
+          />
           <div className="flex items-center gap-2">
-            <Tag className="w-4 h-4" />
             <span>
               {selectedCategory ? selectedCategory.name : 'همه دسته‌بندی‌ها'}
             </span>
+            <Tag className="w-4 h-4" />
           </div>
-          <ChevronDown 
-            className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} 
-          />
         </Button>
 
         {/* Dropdown Menu */}
@@ -96,7 +96,7 @@ export default function CategoryFilter({ selectedCategoryId, onCategoryChange }:
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto"
+            className="absolute top-full right-0 left-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto"
           >
             {/* All Categories Option */}
             <button
@@ -105,9 +105,9 @@ export default function CategoryFilter({ selectedCategoryId, onCategoryChange }:
                 !selectedCategoryId ? 'bg-primary/5 text-primary font-medium' : 'text-gray-700 dark:text-gray-300'
               }`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 justify-end">
+                <span>همه دسته‌بندی‌ها</span>
                 <Tag className="w-4 h-4" />
-                همه دسته‌بندی‌ها
               </div>
             </button>
 
@@ -122,9 +122,9 @@ export default function CategoryFilter({ selectedCategoryId, onCategoryChange }:
                     : 'text-gray-700 dark:text-gray-300'
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 justify-end">
+                  <span>{category.name}</span>
                   <Tag className="w-4 h-4" />
-                  {category.name}
                 </div>
               </button>
             ))}

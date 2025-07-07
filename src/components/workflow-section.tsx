@@ -208,32 +208,6 @@ export function WorkflowSection() {
           </div>
         </motion.div>
 
-        {/* CTA Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1.0 }}
-          className="text-center mt-16"
-        >
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-2xl p-8 border border-primary/20">
-            <h3 className="text-2xl font-bold text-foreground mb-4">
-              آماده شروع همکاری هستید؟
-            </h3>
-            <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-              تیم متخصص ما آماده ارائه مشاوره رایگان و راهنمایی در تمام مراحل خرید و واردات ماشین‌آلات مورد نیاز شماست.
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <button className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                درخواست مشاوره رایگان
-              </button>
-              <button className="border border-border hover:border-foreground/20 text-foreground px-6 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
-                <ShoppingCart className="w-4 h-4" />
-                مشاهده محصولات
-              </button>
-            </div>
-          </div>
-        </motion.div>
       </div>
     </section>
   );

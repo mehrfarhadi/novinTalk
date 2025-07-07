@@ -11,7 +11,19 @@ interface UseDevicesReturn {
   deviceTypes: DeviceType[] | null
   loading: boolean
   error: string | null
-  pagination: {
+  devicesPagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  } | null
+  modelsPagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  } | null
+  materialsPagination: {
     page: number
     limit: number
     total: number
@@ -55,7 +67,19 @@ export const useDevices = (): UseDevicesReturn => {
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pagination, setPagination] = useState<{
+  const [devicesPagination, setDevicesPagination] = useState<{
+    page: number
+    limit: number
+    total: number
+    pages: number
+  } | null>(null)
+  const [modelsPagination, setModelsPagination] = useState<{
+    page: number
+    limit: number
+    total: number
+    pages: number
+  } | null>(null)
+  const [materialsPagination, setMaterialsPagination] = useState<{
     page: number
     limit: number
     total: number
@@ -105,10 +129,11 @@ export const useDevices = (): UseDevicesReturn => {
       if (params?.limit) searchParams.append('limit', params.limit.toString())
 
       const url = `/api/devices${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
-      const data = await apiCall<Device[]>(url)
+      const response = await apiCall<{ devices: Device[]; pagination: any }>(url)
       
-      if (data) {
-        setDevices(Array.isArray(data) ? data : [])
+      if (response) {
+        setDevices(response.devices || [])
+        setDevicesPagination(response.pagination || null)
       }
     } finally {
       setLoading(false)
@@ -194,7 +219,7 @@ export const useDevices = (): UseDevicesReturn => {
       
       if (response) {
         setModels(response.models || [])
-        setPagination(response.pagination || null)
+        setModelsPagination(response.pagination || null)
       }
     } finally {
       setLoading(false)
@@ -284,7 +309,7 @@ export const useDevices = (): UseDevicesReturn => {
           setMaterials(response)
         } else if (response.materials) {
           setMaterials(response.materials)
-          setPagination(response.pagination || null)
+          setMaterialsPagination(response.pagination || null)
         } else {
           setMaterials([])
         }
@@ -477,7 +502,9 @@ export const useDevices = (): UseDevicesReturn => {
     deviceTypes,
     loading,
     error,
-    pagination,
+    devicesPagination,
+    modelsPagination,
+    materialsPagination,
 
     // Device Functions
     fetchDevices,

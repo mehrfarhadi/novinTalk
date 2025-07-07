@@ -33,7 +33,7 @@ const baseItems = [
     icon: MessageSquare,
   },
   {
-    title: "دستگاه‌ها",
+    title: "محصولات",
     href: "/devices",
     icon: Smartphone,
   },

@@ -17,6 +17,10 @@ module.exports = {
       },
     },
     extend: {
+      fontFamily: {
+        'yekan': ['YekanBakh', 'system-ui', '-apple-system', 'sans-serif'],
+        'sans': ['YekanBakh', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       typography: {
         DEFAULT: {
           css: {

@@ -24,7 +24,7 @@ export function HeroVideo() {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center text-white px-4">
           <h1 className="text-6xl md:text-8xl font-bold mb-10">
-            دی جی لیزر
+            دیجی لیزر
           </h1>
           <p className="text-xl  md:text-2xl mb-8 max-w-2xl mx-auto">
            ارائه دهنده آخرین تکنولوژی ماشین‌آلات لیزر در ایران

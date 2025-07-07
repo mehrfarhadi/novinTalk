@@ -178,7 +178,7 @@ export async function fetchArticles(
     }
 
     const url = `${apiUrl}/api/articles?${queryParams.toString()}`;
-    console.log('Fetching articles from:', url);
+    console.log('Fetching articles from Strapi:', url);
 
     const response = await fetch(url, {
       cache: 'no-store',
@@ -211,23 +211,20 @@ export async function fetchArticleBySlug(slug: string): Promise<Article | null> 
   }
 
   try {
-    // برای Strapi v5، باید populate را به صورت دقیق تعریف کنیم
-    const populateParams = {
-      'filters[slug][$eq]': slug,
-      'populate[cover]': '*',
-      'populate[author]': '*', 
-      'populate[category]': '*',
-      'populate[blocks][on][shared.rich-text][populate]': '*',
-      'populate[blocks][on][shared.quote][populate]': '*',
-      'populate[blocks][on][shared.media][populate][file]': '*',
-      'populate[blocks][on][shared.slider][populate][files]': '*',
-      'populate[blocks][on][shared.seo][populate]': '*',
-    };
-
-    // اگر populate پیچیده کار نکرد، از روش‌های ساده‌تر استفاده کنیم
-    const strategies = [
+    // Define strategies with proper typing
+    const strategies: Record<string, string>[] = [
       // Strategy 1: Deep populate with specific components
-      populateParams,
+      {
+        'filters[slug][$eq]': slug,
+        'populate[cover]': '*',
+        'populate[author]': '*',
+        'populate[category]': '*',
+        'populate[blocks][on][shared.rich-text][populate]': '*',
+        'populate[blocks][on][shared.quote][populate]': '*',
+        'populate[blocks][on][shared.media][populate][file]': '*',
+        'populate[blocks][on][shared.slider][populate][files]': '*',
+        'populate[blocks][on][shared.seo][populate]': '*',
+      },
       
       // Strategy 2: Simple deep populate
       {
@@ -319,7 +316,7 @@ export async function fetchArticleWithBlocks(slug: string): Promise<Article | nu
       for (let i = 0; i < basicArticle.blocks.length; i++) {
         const block = basicArticle.blocks[i];
         
-        if (block.__component === 'shared.media' || block.__component === 'shared.slider') {
+        if (block && (block.__component === 'shared.media' || block.__component === 'shared.slider')) {
           console.log(`Trying to populate block ${block.id} of type ${block.__component}`);
           
           // سعی کنیم بلاک را از endpoint های مختلف بگیریم
@@ -505,5 +502,59 @@ export async function fetchMediaBlock(blockId: number): Promise<any> {
   } catch (error) {
     console.error('Error fetching media block:', error);
     return null;
+  }
+}
+
+// Fetch related articles based on category
+export async function fetchRelatedArticles(
+  currentArticleId: number,
+  categoryId?: number,
+  limit: number = 4
+): Promise<Article[]> {
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
+  
+  if (!apiUrl) {
+    console.warn('NEXT_PUBLIC_STRAPI_API_URL is not defined');
+    return [];
+  }
+
+  try {
+    const queryParams = new URLSearchParams({
+      'pagination[pageSize]': limit.toString(),
+      'populate': '*',
+      'sort[0]': 'createdAt:desc',
+    });
+
+    // Exclude current article
+    queryParams.append('filters[id][$ne]', currentArticleId.toString());
+
+    // Filter by category if provided
+    if (categoryId) {
+      queryParams.append('filters[category][id][$eq]', categoryId.toString());
+    }
+
+    const url = `${apiUrl}/api/articles?${queryParams.toString()}`;
+    console.log('Fetching related articles from Strapi:', url);
+
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Failed to fetch related articles: ${response.status}`, errorText);
+      return [];
+    }
+
+    const data = await response.json();
+    console.log('Related articles fetched successfully:', data.data?.length || 0, 'articles');
+    return data.data || [];
+  } catch (error) {
+    console.error('Error fetching related articles:', error);
+    return [];
   }
 } 

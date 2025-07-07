@@ -7,6 +7,7 @@ import { BlockRenderer } from '@/components/block-renderer';
 import { formatDate } from '@/lib/utils';
 import { type Article } from '@/lib/api/articles';
 import { ViewTracker } from './view-tracker';
+import { RelatedArticles } from '@/components/related-articles';
 
 interface ArticleContentProps {
   article: Article;
@@ -129,6 +130,16 @@ export function ArticleContent({ article }: ArticleContentProps) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Related Articles */}
+        <div className="max-w-7xl mx-auto mt-16">
+          <RelatedArticles 
+            currentArticleId={article.id}
+            categoryId={article.category?.id}
+            categoryName={article.category?.name}
+            limit={4}
+          />
         </div>
       </div>
     </div>

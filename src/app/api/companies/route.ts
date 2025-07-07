@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
-import { getCompanies as fetchCompanies } from "@/lib/notion";
 
 export async function GET(req: Request) {
   try {
@@ -159,19 +158,6 @@ export async function POST(req: Request) {
     console.error("Error creating company:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
-    );
-  }
-}
-
-export async function getCompanies() {
-  try {
-    const companies = await fetchCompanies();
-    return NextResponse.json(companies);
-  } catch (error) {
-    console.error("Error in companies API:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch companies" },
       { status: 500 }
     );
   }

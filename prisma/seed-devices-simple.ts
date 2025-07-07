@@ -103,17 +103,20 @@ async function seedDevicesSimple() {
     // کاربردهای دستگاه‌ها را اضافه می‌کنیم
     console.log('اضافه کردن کاربردهای دستگاه‌ها...')
     await Promise.all([
-      prisma.deviceApplication.createMany({
+      prisma.deviceModelApplication.createMany({
         data: [
-          { deviceId: 1, application: 'برش فلزات' },
-          { deviceId: 1, application: 'حکاکی فلزات' },
-          { deviceId: 1, application: 'جوشکاری' },
-          { deviceId: 2, application: 'برش چوب' },
-          { deviceId: 2, application: 'حکاکی پلاستیک' },
-          { deviceId: 2, application: 'برش پارچه' },
-          { deviceId: 3, application: 'جوشکاری' },
-          { deviceId: 3, application: 'برش فلزات ضخیم' },
-          { deviceId: 3, application: 'سوراخکاری' }
+          { deviceModelId: 1, application: 'برش فلزات' },
+          { deviceModelId: 1, application: 'حکاکی فلزات' },
+          { deviceModelId: 1, application: 'جوشکاری' },
+          { deviceModelId: 2, application: 'برش فلزات' },
+          { deviceModelId: 2, application: 'حکاکی فلزات' },
+          { deviceModelId: 2, application: 'جوشکاری' },
+          { deviceModelId: 3, application: 'برش چوب' },
+          { deviceModelId: 3, application: 'حکاکی پلاستیک' },
+          { deviceModelId: 3, application: 'برش پارچه' },
+          { deviceModelId: 4, application: 'جوشکاری' },
+          { deviceModelId: 4, application: 'برش فلزات ضخیم' },
+          { deviceModelId: 4, application: 'سوراخکاری' }
         ],
         skipDuplicates: true
       })
@@ -134,7 +137,10 @@ async function seedDevicesSimple() {
           humidityMax: 80,
           laserWavelength: '1064nm',
           coolingType: 'آب خنک',
-          additionalSpecs: 'سیستم کنترل CNC پیشرفته'
+          additionalSpecs: 'سیستم کنترل CNC پیشرفته',
+          powerWatt: 1000,
+          sourceType: 'fiber',
+          price: new Prisma.Decimal(1500000000)
         }
       }),
       prisma.deviceModel.upsert({
@@ -149,7 +155,10 @@ async function seedDevicesSimple() {
           humidityMax: 80,
           laserWavelength: '1064nm',
           coolingType: 'آب خنک',
-          additionalSpecs: 'سیستم کنترل CNC پیشرفته با قابلیت برش ضخامت بالا'
+          additionalSpecs: 'سیستم کنترل CNC پیشرفته با قابلیت برش ضخامت بالا',
+          powerWatt: 2000,
+          sourceType: 'fiber',
+          price: new Prisma.Decimal(2500000000)
         }
       }),
       prisma.deviceModel.upsert({
@@ -164,7 +173,10 @@ async function seedDevicesSimple() {
           humidityMax: 70,
           laserWavelength: '10600nm',
           coolingType: 'هوا خنک',
-          additionalSpecs: 'میز کار 48×36 اینچ'
+          additionalSpecs: 'میز کار 48×36 اینچ',
+          powerWatt: 60,
+          sourceType: 'co2',
+          price: new Prisma.Decimal(800000000)
         }
       }),
       prisma.deviceModel.upsert({
@@ -179,83 +191,30 @@ async function seedDevicesSimple() {
           humidityMax: 85,
           laserWavelength: '1064nm',
           coolingType: 'آب خنک',
-          additionalSpecs: 'سیستم جوشکاری پیشرفته'
+          additionalSpecs: 'سیستم جوشکاری پیشرفته',
+          powerWatt: 3000,
+          sourceType: 'yag',
+          price: new Prisma.Decimal(3500000000)
         }
       })
     ])
     console.log(`${deviceModels.length} مدل دستگاه ایجاد شد`)
-
-    // توان‌های لیزر را ایجاد می‌کنیم
-    console.log('ایجاد توان‌های لیزر...')
-    const laserPowers = await Promise.all([
-      prisma.laserPower.upsert({
-        where: { id: 1 },
-        update: {},
-        create: {
-          modelId: 1,
-          powerWatt: 1000,
-          sourceType: 'fiber'
-        }
-      }),
-      prisma.laserPower.upsert({
-        where: { id: 2 },
-        update: {},
-        create: {
-          modelId: 2,
-          powerWatt: 2000,
-          sourceType: 'fiber'
-        }
-      }),
-      prisma.laserPower.upsert({
-        where: { id: 3 },
-        update: {},
-        create: {
-          modelId: 3,
-          powerWatt: 60,
-          sourceType: 'co2'
-        }
-      }),
-      prisma.laserPower.upsert({
-        where: { id: 4 },
-        update: {},
-        create: {
-          modelId: 4,
-          powerWatt: 3000,
-          sourceType: 'yag'
-        }
-      })
-    ])
-    console.log(`${laserPowers.length} توان لیزر ایجاد شد`)
-
-    // قیمت‌ها را اضافه می‌کنیم
-    console.log('اضافه کردن قیمت‌ها...')
-    await Promise.all([
-      prisma.price.createMany({
-        data: [
-          { laserPowerId: 1, price: new Prisma.Decimal(1500000000) },
-          { laserPowerId: 2, price: new Prisma.Decimal(2500000000) },
-          { laserPowerId: 3, price: new Prisma.Decimal(800000000) },
-          { laserPowerId: 4, price: new Prisma.Decimal(3500000000) }
-        ],
-        skipDuplicates: true
-      })
-    ])
 
     // قابلیت‌های متریال را اضافه می‌کنیم
     console.log('اضافه کردن قابلیت‌های متریال...')
     await Promise.all([
       prisma.materialCapability.createMany({
         data: [
-          { laserPowerId: 1, materialId: 1, minThickness: 0.5, maxThickness: 8 },
-          { laserPowerId: 2, materialId: 1, minThickness: 0.5, maxThickness: 15 },
-          { laserPowerId: 1, materialId: 2, minThickness: 0.5, maxThickness: 6 },
-          { laserPowerId: 2, materialId: 2, minThickness: 0.5, maxThickness: 12 },
-          { laserPowerId: 2, materialId: 3, minThickness: 0.5, maxThickness: 8 },
-          { laserPowerId: 1, materialId: 4, minThickness: 0.5, maxThickness: 6 },
-          { laserPowerId: 3, materialId: 5, minThickness: 1, maxThickness: 20 },
-          { laserPowerId: 3, materialId: 6, minThickness: 1, maxThickness: 25 },
-          { laserPowerId: 3, materialId: 7, minThickness: 1, maxThickness: 10 },
-          { laserPowerId: 4, materialId: 8, minThickness: 0.5, maxThickness: 5 }
+          { modelId: 1, materialId: 1, minThickness: 0.5, maxThickness: 8 },
+          { modelId: 2, materialId: 1, minThickness: 0.5, maxThickness: 15 },
+          { modelId: 1, materialId: 2, minThickness: 0.5, maxThickness: 6 },
+          { modelId: 2, materialId: 2, minThickness: 0.5, maxThickness: 12 },
+          { modelId: 2, materialId: 3, minThickness: 0.5, maxThickness: 8 },
+          { modelId: 1, materialId: 4, minThickness: 0.5, maxThickness: 6 },
+          { modelId: 3, materialId: 5, minThickness: 1, maxThickness: 20 },
+          { modelId: 3, materialId: 6, minThickness: 1, maxThickness: 25 },
+          { modelId: 3, materialId: 7, minThickness: 1, maxThickness: 10 },
+          { modelId: 4, materialId: 8, minThickness: 0.5, maxThickness: 5 }
         ],
         skipDuplicates: true
       })

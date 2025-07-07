@@ -36,13 +36,22 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GlobalSearch } from "@/components/global-search";
 
 // Navigation items
 const mainNavItems = [
   { label: "خانه", href: "/", icon: Home },
   { label: "مقالات", href: "/articles", icon: Newspaper },
   { label: "محصولات", href: "/products", icon: Package },
-  { label: "خدمات", href: "/services", icon: Layers },
+  { 
+    label: "خدمات", 
+    href: "/services", 
+    icon: Layers,
+    submenu: [
+      { label: "تعمیرات دستگاه لیزر", href: "/services/laser-repair", icon: Settings },
+      { label: "مشاوره خرید دستگاه لیزر", href: "/services/laser-consultation", icon: MessageCircle }
+    ]
+  },
   { label: "تماس با ما", href: "/contact", icon: Contact },
 ];
 
@@ -61,24 +70,20 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [notifications] = useState(3);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [mobileOpenDropdown, setMobileOpenDropdown] = useState<string | null>(null);
   
   const searchRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Handle scroll effect
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 0);
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Handle outside clicks
-  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
         setIsSearchOpen(false);
@@ -86,21 +91,18 @@ export function Header() {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setIsUserMenuOpen(false);
       }
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
     };
 
+    window.addEventListener("scroll", handleScroll);
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, []);
-
-  // Handle search
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery("");
-      setIsSearchOpen(false);
-    }
-  };
 
   // Check if current path is active
   const isActiveLink = (href: string) => {
@@ -122,7 +124,7 @@ export function Header() {
                 className="flex items-center text-muted-foreground hover:text-primary transition-colors"
               >
                 <Phone className="w-4 h-4 ml-1" />
-                ۰۹۱۲-۷۹۸-۲۴۹۹
+                ۰۹۱۲-۰۹۳۲-۵۶۲
               </a>
               <a
                 href="mailto:info@hbc.com"
@@ -182,6 +184,66 @@ export function Header() {
                 const Icon = item.icon;
                 const isActive = isActiveLink(item.href);
                 
+                // If item has submenu, render dropdown
+                if (item.submenu) {
+                  return (
+                    <div key={item.href} className="relative" ref={dropdownRef}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === item.label ? null : item.label)}
+                        className={cn(
+                          "flex items-center space-x-2 space-x-reverse px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-200",
+                          isActive || openDropdown === item.label
+                            ? "text-primary bg-primary/10"
+                            : "text-foreground hover:text-primary hover:bg-primary/5"
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                        <ChevronDown className={cn(
+                          "w-4 h-4 transition-transform duration-200",
+                          openDropdown === item.label && "rotate-180"
+                        )} />
+                      </button>
+                      
+                      <AnimatePresence>
+                        {openDropdown === item.label && (
+                          <motion.div
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-lg shadow-lg z-50"
+                          >
+                            <div className="py-2">
+                              {item.submenu.map((subItem) => {
+                                const SubIcon = subItem.icon;
+                                const isSubActive = isActiveLink(subItem.href);
+                                
+                                return (
+                                  <Link
+                                    key={subItem.href}
+                                    href={subItem.href}
+                                    onClick={() => setOpenDropdown(null)}
+                                    className={cn(
+                                      "flex items-center space-x-3 space-x-reverse px-4 py-3 text-sm transition-colors duration-200",
+                                      isSubActive
+                                        ? "text-primary bg-primary/10"
+                                        : "text-foreground hover:text-primary hover:bg-muted"
+                                    )}
+                                  >
+                                    <SubIcon className="w-4 h-4" />
+                                    <span>{subItem.label}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                }
+                
+                // Regular menu item without submenu
                 return (
                   <Link
                     key={item.href}
@@ -202,29 +264,21 @@ export function Header() {
 
             {/* Right Side Actions */}
             <div className="flex items-center space-x-2 space-x-reverse">
-              {/* Search - Made Smaller */}
-              <div className="relative" ref={searchRef}>
+              {/* Global Search */}
+              <div className="hidden lg:block">
+                <GlobalSearch />
+              </div>
+              
+              {/* Mobile Search Button */}
+              <div className="lg:hidden" ref={searchRef}>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setIsSearchOpen(!isSearchOpen)}
-                  className="lg:hidden text-muted-foreground hover:text-primary"
+                  className="text-muted-foreground hover:text-primary"
                 >
                   <Search className="w-5 h-5" />
                 </Button>
-                
-                <div className="hidden lg:block">
-                  <form onSubmit={handleSearch} className="relative">
-                    <Input
-                      type="search"
-                      placeholder="جستجو..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-48 bg-muted/50 border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary pl-10 text-sm"
-                    />
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  </form>
-                </div>
 
                 {/* Mobile Search Dropdown */}
                 <AnimatePresence>
@@ -233,19 +287,9 @@ export function Header() {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="absolute top-full left-0 right-0 mt-2 lg:hidden z-50"
+                      className="absolute top-full left-0 right-0 mt-2 z-50 px-4"
                     >
-                      <form onSubmit={handleSearch} className="relative">
-                        <Input
-                          type="search"
-                          placeholder="جستجو..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className="w-full bg-background border-border text-foreground shadow-lg pl-10"
-                          autoFocus
-                        />
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      </form>
+                      <GlobalSearch />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -312,6 +356,71 @@ export function Header() {
                     const Icon = item.icon;
                     const isActive = isActiveLink(item.href);
                     
+                    // If item has submenu, render expandable menu
+                    if (item.submenu) {
+                      return (
+                        <div key={item.href} className="space-y-1">
+                          <button
+                            onClick={() => setMobileOpenDropdown(mobileOpenDropdown === item.label ? null : item.label)}
+                            className={cn(
+                              "flex items-center justify-between w-full p-3 rounded-lg transition-colors",
+                              isActive || mobileOpenDropdown === item.label
+                                ? "bg-primary/10 text-primary"
+                                : "text-foreground hover:bg-muted hover:text-primary"
+                            )}
+                          >
+                            <div className="flex items-center space-x-3 space-x-reverse">
+                              <Icon className="w-5 h-5" />
+                              <span className="font-medium">{item.label}</span>
+                            </div>
+                            <ChevronDown className={cn(
+                              "w-4 h-4 transition-transform duration-200",
+                              mobileOpenDropdown === item.label && "rotate-180"
+                            )} />
+                          </button>
+                          
+                          <AnimatePresence>
+                            {mobileOpenDropdown === item.label && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="space-y-1 mr-8">
+                                  {item.submenu.map((subItem) => {
+                                    const SubIcon = subItem.icon;
+                                    const isSubActive = isActiveLink(subItem.href);
+                                    
+                                    return (
+                                      <Link
+                                        key={subItem.href}
+                                        href={subItem.href}
+                                        onClick={() => {
+                                          setIsMobileMenuOpen(false);
+                                          setMobileOpenDropdown(null);
+                                        }}
+                                        className={cn(
+                                          "flex items-center space-x-3 space-x-reverse p-3 rounded-lg transition-colors",
+                                          isSubActive
+                                            ? "bg-primary/10 text-primary"
+                                            : "text-foreground hover:bg-muted hover:text-primary"
+                                        )}
+                                      >
+                                        <SubIcon className="w-4 h-4" />
+                                        <span className="font-medium">{subItem.label}</span>
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    }
+                    
+                    // Regular menu item without submenu
                     return (
                       <Link
                         key={item.href}

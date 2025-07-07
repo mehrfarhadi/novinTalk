@@ -1,22 +1,20 @@
 import { FlatCompat } from "@eslint/eslintrc";
-import tseslint from "typescript-eslint";
+import { configs } from "@typescript-eslint/eslint-plugin";
 
 const compat = new FlatCompat({
   baseDirectory: import.meta.dirname,
 });
 
-export default tseslint.config(
+export default [
   {
     ignores: [".next"],
   },
   ...compat.extends("next/core-web-vitals"),
   {
     files: ["**/*.ts", "**/*.tsx"],
-    extends: [
-      ...tseslint.configs.recommended,
-      ...tseslint.configs.recommendedTypeChecked,
-      ...tseslint.configs.stylisticTypeChecked,
-    ],
+    ...configs.recommended,
+    ...configs.recommendedTypeChecked,
+    ...configs.stylisticTypeChecked,
     rules: {
       "@typescript-eslint/array-type": "off",
       "@typescript-eslint/consistent-type-definitions": "off",
@@ -45,4 +43,4 @@ export default tseslint.config(
       },
     },
   },
-);
+];

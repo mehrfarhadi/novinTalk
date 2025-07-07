@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+
+# High priority pages
+Allow: /services/laser-consultation
+Allow: /products
+Allow: /about
+Allow: /contact
+Allow /article
+
+# Sitemap
+Sitemap: https://novintalk.com/sitemap.xml
+
+# Block admin and private areas
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+Disallow: /_next/
+Disallow: /.*
+
+# Crawl delay
+Crawl-delay: 1 
