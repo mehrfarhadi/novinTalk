@@ -45,10 +45,10 @@ export async function POST(
     }
 
     // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 100 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       return NextResponse.json(
-        { error: 'حجم فایل نباید بیشتر از 5 مگابایت باشد' },
+        { error: 'حجم فایل نباید بیشتر از 100 مگابایت باشد' },
         { status: 400 }
       );
     }
