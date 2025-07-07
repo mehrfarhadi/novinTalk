@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { DeviceType } from '@/types/devices';
+import type { DeviceType } from '@/types/devices';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

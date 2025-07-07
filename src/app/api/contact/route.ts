@@ -22,7 +22,11 @@ export async function POST(request: NextRequest) {
       const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
       
       for (let i = 0; i < 10; i++) {
-        str = str.replace(new RegExp(persianNumbers[i], 'g'), englishNumbers[i]);
+        const persianNum = persianNumbers[i];
+        const englishNum = englishNumbers[i];
+        if (persianNum && englishNum) {
+          str = str.replace(new RegExp(persianNum, 'g'), englishNum);
+        }
       }
       return str;
     };
@@ -59,11 +63,11 @@ export async function POST(request: NextRequest) {
     // Send email notification to admin (async, don't wait for it)
     sendContactFormNotification({
       id: contactForm.id,
-      name: contactForm.name,
-      phone: contactForm.phone,
-      email: contactForm.email,
-      message: contactForm.message,
-      pageName: contactForm.pageName,
+      name: contactForm.name || undefined,
+      phone: contactForm.phone || undefined,
+      email: contactForm.email || undefined,
+      message: contactForm.message || undefined,
+      pageName: contactForm.pageName || undefined,
       createdAt: contactForm.createdAt,
     }).then((result) => {
       if (result.success) {

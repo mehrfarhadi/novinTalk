@@ -135,14 +135,14 @@ export async function DELETE(
 
 // Helper function to check circular reference
 async function checkCircularReference(currentId: number, parentId: number): Promise<boolean> {
-  let currentParentId = parentId;
+  let currentParentId: number | null = parentId;
   
   while (currentParentId) {
     if (currentParentId === currentId) {
       return true; // Circular reference found
     }
     
-    const parent = await prisma.deviceType.findUnique({
+    const parent: { parentId: number | null } | null = await prisma.deviceType.findUnique({
       where: { id: currentParentId },
       select: { parentId: true }
     });

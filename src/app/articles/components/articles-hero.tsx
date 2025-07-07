@@ -33,7 +33,6 @@ const itemVariants = {
     y: 0,
     transition: {
       duration: 0.8,
-      ease: "easeOut",
     },
   },
 };
@@ -45,7 +44,6 @@ const statsVariants = {
     scale: 1,
     transition: {
       duration: 0.6,
-      ease: "easeOut",
     },
   },
   hover: {
@@ -63,7 +61,6 @@ const iconVariants = {
     opacity: 1,
     transition: {
       duration: 0.8,
-      ease: "easeOut",
     },
   },
   hover: {

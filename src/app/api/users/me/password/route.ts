@@ -30,6 +30,10 @@ export async function PATCH(req: Request) {
       return new NextResponse("User not found", { status: 404 })
     }
 
+    if (!user.password) {
+      return new NextResponse("User has no password set", { status: 400 })
+    }
+
     const isPasswordValid = await bcrypt.compare(currentPassword, user.password)
 
     if (!isPasswordValid) {

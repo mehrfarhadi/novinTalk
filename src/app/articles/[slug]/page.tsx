@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchArticleWithBlocks, extractSEOFromBlocks } from '@/lib/api/articles';
 import { ArticleContent } from './components/article-content-server';

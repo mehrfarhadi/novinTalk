@@ -165,7 +165,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Error deleting company:", error);
     
-    if (error.code === "P2025") {
+    if (error && typeof error === 'object' && 'code' in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "Company not found" },
         { status: 404 }

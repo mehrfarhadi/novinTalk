@@ -135,7 +135,17 @@ export function ExcelOperations({ devices, models, onPriceUpdate }: ExcelOperati
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const sheetName = workbook.SheetNames[0];
+          
+          if (!sheetName) {
+            throw new Error('No sheet found in Excel file');
+          }
+          
           const worksheet = workbook.Sheets[sheetName];
+          
+          if (!worksheet) {
+            throw new Error('Worksheet not found');
+          }
+          
           const jsonData = XLSX.utils.sheet_to_json(worksheet);
           resolve(jsonData);
         } catch (error) {

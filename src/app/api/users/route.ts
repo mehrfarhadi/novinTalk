@@ -189,7 +189,7 @@ export async function DELETE(req: Request) {
     console.error("Error deleting user:", error);
     
     // Handle specific Prisma errors
-    if (error.code === "P2025") {
+    if (error && typeof error === 'object' && 'code' in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "User not found" },
         { status: 404 }

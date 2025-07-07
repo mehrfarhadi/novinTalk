@@ -113,13 +113,17 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
 
   // Touch handlers
   const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
+    if (e.targetTouches[0]) {
+      setTouchStart(e.targetTouches[0].clientX);
+    }
     setIsDragging(false);
     setIsAutoPlaying(false);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
+    if (e.targetTouches[0]) {
+      setTouchEnd(e.targetTouches[0].clientX);
+    }
     setIsDragging(true);
   };
 
@@ -170,7 +174,7 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
             onTouchEnd={handleTouchEnd}
             onClick={() => openModal(currentIndex)}
           >
-            {currentItem.type === 'image' ? (
+            {currentItem && (currentItem.type === 'image' ? (
               <Image
                 src={currentItem.url}
                 alt={currentItem.alt || `${deviceName} - تصویر ${currentIndex + 1}`}
@@ -190,11 +194,11 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
                 muted
                 loop
                 playsInline
-                poster={currentItem.url}
+                poster={currentItem?.url}
               >
-                <source src={currentItem.url} type={currentItem.mime || 'video/mp4'} />
+                <source src={currentItem?.url} type={currentItem?.mime || 'video/mp4'} />
               </video>
-            )}
+            ))}
             
             {/* Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/20 opacity-0 hover:opacity-100 transition-opacity duration-300" />

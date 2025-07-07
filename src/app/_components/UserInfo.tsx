@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, User, Calendar } from "lucide-react";
+import { Mail, User, Shield } from "lucide-react";
 
 export function UserInfo() {
   const { data: session } = useSession();
@@ -31,11 +31,11 @@ export function UserInfo() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Shield className="h-4 w-4 text-muted-foreground" />
           <div>
-            <p className="text-sm font-medium">تاریخ عضویت</p>
+            <p className="text-sm font-medium">نوع کاربر</p>
             <p className="text-sm text-muted-foreground">
-              {new Date(session?.user?.createdAt || "").toLocaleDateString("fa-IR")}
+              {session?.user?.isSuperAdmin ? 'مدیر کل' : 'کاربر عادی'}
             </p>
           </div>
         </div>

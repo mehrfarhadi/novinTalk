@@ -67,7 +67,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating tag:", error);
     
-    if (error.code === "P2025") {
+    if (error && typeof error === 'object' && 'code' in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "Tag not found" },
         { status: 404 }
@@ -131,7 +131,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Error deleting tag:", error);
     
-    if (error.code === "P2025") {
+    if (error && typeof error === 'object' && 'code' in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "Tag not found" },
         { status: 404 }

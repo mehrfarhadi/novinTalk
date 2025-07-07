@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { fetchArticles } from '@/lib/api/articles';
 import ArticlesList from './components/articles-list';

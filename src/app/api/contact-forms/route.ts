@@ -46,11 +46,11 @@ export async function POST(request: NextRequest) {
     // Send email notification to admin (async, don't wait for it)
     sendContactFormNotification({
       id: contactForm.id,
-      name: contactForm.name,
-      phone: contactForm.phone,
-      email: contactForm.email,
-      message: contactForm.message,
-      pageName: contactForm.pageName,
+      name: contactForm.name || undefined,
+      phone: contactForm.phone || undefined,
+      email: contactForm.email || undefined,
+      message: contactForm.message || undefined,
+      pageName: contactForm.pageName || undefined,
       createdAt: contactForm.createdAt,
     }).then((result) => {
       if (result.success) {

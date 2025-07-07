@@ -57,11 +57,15 @@ export function PartnersCarousel() {
     embla.on("select", onSelect);
     setSlidesInView(embla.scrollSnapList().length);
     onSelect();
-    return () => embla && embla.off("select", onSelect);
+    return () => {
+      if (embla) {
+        embla.off("select", onSelect);
+      }
+    };
   }, [embla, onSelect]);
 
   // جابه‌جایی به اسلاید خاص
-  const scrollTo = useCallback((idx) => {
+  const scrollTo = useCallback((idx: number) => {
     if (embla) embla.scrollTo(idx);
   }, [embla]);
 

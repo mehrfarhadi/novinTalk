@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
       const thicknessMatch = searchTerm.match(/(\d+(?:\.\d+)?)\s*(میل|mm|میلی\s*متر|mil)/);
       let searchThickness = null;
       
-      if (thicknessMatch) {
+      if (thicknessMatch && thicknessMatch[1]) {
         const value = parseFloat(thicknessMatch[1]);
         const unit = thicknessMatch[2];
         
@@ -469,7 +469,19 @@ export async function GET(request: NextRequest) {
     // Fetch devices with all related data
     const devices = await prisma.device.findMany({
       where: whereClause,
-      include: {
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        type: true,
+        description: true,
+        weight: true,
+        length: true,
+        width: true,
+        height: true,
+        voltage: true,
+        image: true,
+        isSparepart: true,
         deviceType: {
           include: {
             parent: true

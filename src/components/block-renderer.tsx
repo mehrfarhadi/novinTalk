@@ -139,7 +139,7 @@ const MediaModal = ({
         className="max-w-[95vw] max-h-[95vh] relative flex items-center justify-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {currentItem.type === 'image' ? (
+        {currentItem && (currentItem.type === 'image' ? (
           <Image
             src={currentItem.url}
             alt={currentItem.alt || 'تصویر'}
@@ -165,7 +165,7 @@ const MediaModal = ({
             <source src={currentItem.url} type="video/ogg" />
             مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
           </video>
-        )}
+        ))}
       </div>
 
       {/* Counter */}
@@ -376,13 +376,17 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
 
   // Touch handlers
   const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
+    if (e.targetTouches[0]) {
+      setTouchStart(e.targetTouches[0].clientX);
+    }
     setIsDragging(false);
     setIsAutoPlaying(false);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
+    if (e.targetTouches[0]) {
+      setTouchEnd(e.targetTouches[0].clientX);
+    }
     setIsDragging(true);
   };
 
@@ -433,7 +437,7 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
             onTouchEnd={handleTouchEnd}
             onClick={() => openModal(currentIndex)}
           >
-            {currentItem.type === 'image' ? (
+            {currentItem && (currentItem.type === 'image' ? (
               <Image
                 src={getImageUrl(currentItem.url)}
                 alt={currentItem.alt || `تصویر ${currentIndex + 1}`}
@@ -457,7 +461,7 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
               >
                 <source src={getImageUrl(currentItem.url)} type={currentItem.mime || 'video/mp4'} />
               </video>
-            )}
+            ))}
             
             {/* Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/20 opacity-0 hover:opacity-100 transition-opacity duration-300" />
@@ -632,7 +636,7 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
             className="relative w-full h-full max-w-6xl max-h-[90vh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {items[modalIndex].type === 'image' ? (
+            {items[modalIndex] && (items[modalIndex].type === 'image' ? (
               <Image
                 src={getImageUrl(items[modalIndex].url)}
                 alt={items[modalIndex].alt || `تصویر ${modalIndex + 1}`}
@@ -654,19 +658,23 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
                 <source src={getImageUrl(items[modalIndex].url)} type={items[modalIndex].mime || 'video/mp4'} />
                 مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
               </video>
-            )}
+            ))}
           </div>
 
           {/* Info */}
           <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm text-white p-4 rounded-lg">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-lg mb-1">
-                  {items[modalIndex].alt || `تصویر ${modalIndex + 1}`}
-                </h3>
-                <p className="text-gray-300 text-sm">
-                  {modalIndex + 1} از {items.length} {items[modalIndex].type === 'image' ? 'تصویر' : 'ویدیو'}
-                </p>
+                {items[modalIndex] && (
+                  <>
+                    <h3 className="font-bold text-lg mb-1">
+                      {items[modalIndex].alt || `تصویر ${modalIndex + 1}`}
+                    </h3>
+                    <p className="text-gray-300 text-sm">
+                      {modalIndex + 1} از {items.length} {items[modalIndex].type === 'image' ? 'تصویر' : 'ویدیو'}
+                    </p>
+                  </>
+                )}
               </div>
               
               {/* Dots */}

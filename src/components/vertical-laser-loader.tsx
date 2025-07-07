@@ -28,7 +28,6 @@ export function VerticalLaserLoader() {
             initial={{ scale: 0, opacity: 0, rotate: -180 }}
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={{ scale: 0, opacity: 0, rotate: 180 }}
-            transition={{ duration: 0.8, ease: "easeOut", delay: 0.3 }}
             className="absolute inset-0 flex items-center justify-center z-50"
           >
             <div className="relative w-40 h-24">
@@ -67,7 +66,6 @@ export function VerticalLaserLoader() {
             exit={{ opacity: 0, height: 0 }}
             transition={{ 
               duration: 1.0,
-              ease: "easeOut",
               delay: 0.2,
               opacity: {
                 duration: 0.4,
@@ -92,7 +90,6 @@ export function VerticalLaserLoader() {
             exit={{ opacity: 0 }}
             transition={{ 
               duration: 1.0,
-              ease: "easeOut",
               delay: 0.2,
               opacity: {
                 duration: 0.6,
@@ -113,7 +110,6 @@ export function VerticalLaserLoader() {
             exit={{ opacity: 0, height: 0 }}
             transition={{ 
               duration: 1.0,
-              ease: "easeOut",
               delay: 0.4,
               opacity: {
                 duration: 0.4,
@@ -138,7 +134,6 @@ export function VerticalLaserLoader() {
             exit={{ opacity: 0 }}
             transition={{ 
               duration: 1.0,
-              ease: "easeOut",
               delay: 0.4,
               opacity: {
                 duration: 0.6,

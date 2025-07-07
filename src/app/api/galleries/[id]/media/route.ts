@@ -81,10 +81,9 @@ export async function POST(
     const media = await prisma.galleryMedia.create({
       data: {
         galleryId: galleryId,
-        title: title || file.name,
-        url: `/uploads/galleries/${galleryId}/${fileName}`,
-        type: file.type,
-        size: file.size
+        mediaUrl: `/uploads/galleries/${galleryId}/${fileName}`,
+        mediaType: file.type,
+        altText: title || file.name
       }
     });
 
@@ -125,7 +124,7 @@ export async function DELETE(
     }
 
     // Delete file from filesystem
-    const filePath = join(process.cwd(), 'public', media.url);
+    const filePath = join(process.cwd(), 'public', media.mediaUrl);
     if (existsSync(filePath)) {
       await unlink(filePath);
     }

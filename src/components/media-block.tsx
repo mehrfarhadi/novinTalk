@@ -176,27 +176,30 @@ export default function MediaBlock({ files, title }: MediaBlockProps) {
               )}
 
               {/* Image */}
-              <div className="relative max-h-[80vh] max-w-full">
-                <Image
-                  src={getFileUrl(files[selectedIndex])}
-                  alt={files[selectedIndex].alternativeText || files[selectedIndex].name}
-                  width={files[selectedIndex].width || 800}
-                  height={files[selectedIndex].height || 600}
-                  className="max-h-[80vh] max-w-full object-contain"
-                />
-              </div>
-
-              {/* Image Info */}
-              <div className="absolute bottom-4 left-4 right-4 bg-black/50 rounded-lg p-3 text-white">
-                <p className="text-sm font-medium">
-                  {files[selectedIndex].alternativeText || files[selectedIndex].name}
-                </p>
-                {files.length > 1 && (
-                  <p className="text-xs text-gray-300 mt-1">
-                    {selectedIndex + 1} از {files.length}
-                  </p>
-                )}
-              </div>
+              {files[selectedIndex] && (
+                <>
+                  <div className="relative max-h-[80vh] max-w-full">
+                    <Image
+                      src={getFileUrl(files[selectedIndex])}
+                      alt={files[selectedIndex].alternativeText || files[selectedIndex].name}
+                      width={files[selectedIndex].width || 800}
+                      height={files[selectedIndex].height || 600}
+                      className="max-h-[80vh] max-w-full object-contain"
+                    />
+                  </div>
+                  {/* Image Info */}
+                  <div className="absolute bottom-4 left-4 right-4 bg-black/50 rounded-lg p-3 text-white">
+                    <p className="text-sm font-medium">
+                      {files[selectedIndex].alternativeText || files[selectedIndex].name}
+                    </p>
+                    {files.length > 1 && (
+                      <p className="text-xs text-gray-300 mt-1">
+                        {selectedIndex + 1} از {files.length}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}

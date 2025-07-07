@@ -32,8 +32,8 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
             />
           ),
           // Style code blocks
-          code: ({ node, inline, ...props }) => (
-            inline ? (
+          code: (props: any) => (
+            props.inline ? (
               <code className="bg-gray-100 rounded px-1 py-0.5 text-sm" {...props} />
             ) : (
               <code className="block bg-gray-100 rounded p-4 my-4 overflow-x-auto" {...props} />

@@ -153,7 +153,7 @@ export async function PUT(
   try {
     const slugOrId = params.slug;
     const body = await request.json();
-    const { name, type, description, weight, length, width, height, voltage, image, categoryId, galleryId, deviceTypeId, tagIds, isSparepart, price } = body;
+    const { name, type, description, weight, length, width, height, voltage, image, categoryId, galleryId, deviceTypeId, tagIds, isSparepart } = body;
 
     // Validation
     if (!name || !type) {
@@ -223,7 +223,6 @@ export async function PUT(
         galleryId: galleryId && galleryId !== "none" ? parseInt(galleryId) : null,
         deviceTypeId: deviceTypeId ? parseInt(deviceTypeId) : null,
         isSparepart: isSparepart || false,
-        price: price ? parseFloat(price) : null,
         // Update tags
         tags: {
           deleteMany: {},

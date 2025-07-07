@@ -122,6 +122,7 @@ interface Device {
   height: number | null;
   voltage: string | null;
   image: string | null;
+  isSparepart: boolean;
   deviceType: {
     id: number;
     name: string;
@@ -456,7 +457,12 @@ export default function LaserConsultationPage() {
       const data = await response.json();
       
       if (data.success) {
-        setDevices(data.devices);
+        // Ensure isSparepart field is always present with a default value
+        const devicesWithDefaults = data.devices.map((device: any) => ({
+          ...device,
+          isSparepart: device.isSparepart ?? false
+        }));
+        setDevices(devicesWithDefaults);
         setTotalPages(data.pagination.pages);
         setTotalDevices(data.pagination.total);
       }
