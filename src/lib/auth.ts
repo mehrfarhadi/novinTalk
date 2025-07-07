@@ -1,11 +1,9 @@
-import { NextAuthOptions } from "next-auth";
-import { PrismaAdapter } from "@auth/prisma-adapter";
+import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
   providers: [
     CredentialsProvider({
       name: "credentials",
@@ -38,10 +36,10 @@ export const authOptions: NextAuthOptions = {
         }
 
         return {
-          id: user.id,
-          username: user.username,
-          name: user.name,
-          email: user.email,
+          id: user.id.toString(),
+          username: user.username || '',
+          name: user.name || '',
+          email: user.email || '',
           isSuperAdmin: user.isSuperAdmin,
         };
       }
@@ -54,8 +52,8 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.username = user.username;
-        token.isSuperAdmin = user.isSuperAdmin;
+        token.username = (user as any).username;
+        token.isSuperAdmin = (user as any).isSuperAdmin;
       }
       return token;
     },

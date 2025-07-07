@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+
+// Force dynamic rendering to prevent static generation errors
+export const dynamic = 'force-dynamic';
+
+export const revalidate = 600;
 
 // Mock articles data for when Strapi is not available
 const mockArticles = [

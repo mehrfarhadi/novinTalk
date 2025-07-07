@@ -1,6 +1,5 @@
-"use client";
+export const revalidate = 600;
 
-import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { 
@@ -76,11 +75,7 @@ export default function ServicesPage() {
       {/* Hero Section */}
       <section className="py-20 lg:py-32 bg-gradient-to-r from-primary/10 to-primary/5">
         <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center max-w-4xl mx-auto"
-          >
+          <div className="text-center max-w-4xl mx-auto">
             <div className="flex items-center justify-center gap-3 mb-6">
               <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
                 <Wrench className="w-8 h-8 text-primary" />
@@ -107,37 +102,28 @@ export default function ServicesPage() {
                 گارانتی کامل
               </Badge>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Services Section */}
       <section className="py-20">
         <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
               خدمات ما
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               دو خدمت اصلی ما برای پاسخ به تمام نیازهای شما در زمینه دستگاه‌های لیزر
             </p>
-          </motion.div>
+          </div>
 
           <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {services.map((service, index) => {
               const Icon = service.icon;
               
               return (
-                <motion.div
-                  key={service.id}
-                  initial={{ opacity: 0, y: 50 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.2 }}
-                >
+                <div key={service.id}>
                   <Card className="h-full hover:shadow-2xl transition-all duration-300 overflow-hidden group">
                     {/* Service Image */}
                     <div className="aspect-video relative overflow-hidden bg-gradient-to-r from-slate-100 to-slate-200">
@@ -166,16 +152,13 @@ export default function ServicesPage() {
                         </h4>
                         <div className="grid grid-cols-1 gap-3">
                           {service.features.map((feature, featureIndex) => (
-                            <motion.div
+                            <div
                               key={feature}
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ duration: 0.5, delay: index * 0.2 + featureIndex * 0.1 }}
                               className="flex items-center gap-3 text-sm"
                             >
                               <div className="w-2 h-2 bg-green-500 rounded-full" />
                               <span className="text-muted-foreground">{feature}</span>
-                            </motion.div>
+                            </div>
                           ))}
                         </div>
                       </div>
@@ -198,12 +181,12 @@ export default function ServicesPage() {
                       <Link href={service.href} className="block">
                         <Button className="w-full h-12 text-base font-medium group-hover:scale-105 transition-transform">
                           <span>مشاهده جزئیات خدمت</span>
-                          <ArrowRight className="w-5 h-5 mr-2" />
+                          <ArrowRight className="w-4 h-4 mr-2" />
                         </Button>
                       </Link>
                     </CardContent>
                   </Card>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -213,11 +196,7 @@ export default function ServicesPage() {
       {/* Why Choose Us */}
       <section className="py-20 bg-gradient-to-r from-primary/5 to-primary/10">
         <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center max-w-4xl mx-auto"
-          >
+          <div className="text-center max-w-4xl mx-auto">
             <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-6">
               چرا ما را انتخاب کنید؟
             </h2>
@@ -252,18 +231,14 @@ export default function ServicesPage() {
                 </p>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Contact CTA */}
       <section className="py-20">
         <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center max-w-4xl mx-auto"
-          >
+          <div className="text-center max-w-4xl mx-auto">
             <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-3xl p-8 lg:p-12 border border-primary/20">
               <div className="flex items-center justify-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
@@ -274,20 +249,20 @@ export default function ServicesPage() {
                 </h2>
               </div>
               <p className="text-lg text-muted-foreground mb-8">
-                کارشناسان ما آماده پاسخگویی به سوالات شما و ارائه بهترین راهکارها هستند
+                تیم متخصص ما آماده پاسخگویی به سوالات شما و ارائه راهنمایی‌های تخصصی است
               </p>
-              <div className="flex flex-wrap justify-center gap-4">
-                <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button size="lg" className="h-14 px-8">
                   <Phone className="w-5 h-5 ml-2" />
-                  تماس با کارشناس
+                  تماس با ما
                 </Button>
-                <Button size="lg" variant="outline" className="border-border">
+                <Button variant="outline" size="lg" className="h-14 px-8">
                   <MessageCircle className="w-5 h-5 ml-2" />
-                  چت آنلاین
+                  درخواست مشاوره
                 </Button>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
     </div>

@@ -4,6 +4,9 @@ import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
 import { hash } from "bcryptjs";
 
+// Force dynamic rendering to prevent static generation errors
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -74,7 +77,7 @@ export async function POST(req: Request) {
         { error: "Forbidden" },
         { status: 403 }
       );
-  }
+    }
 
     const { username, password, name, email, isSuperAdmin } = await req.json();
 

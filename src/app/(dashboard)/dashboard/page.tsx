@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import { UserInfo } from "@/app/_components/UserInfo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, Users, Settings } from "lucide-react";
-import NotionData from "@/components/NotionData";
 import { Loader2 } from "lucide-react";
+
+// Dashboard pages are client-side only, no need for dynamic config
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -109,7 +110,6 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <UserInfo />
-        {companiesData && <NotionData data={companiesData} />}
       </div>
     </div>
   );

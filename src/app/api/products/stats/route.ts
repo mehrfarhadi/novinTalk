@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+// Stats routes need to be dynamic for real-time data
+export const dynamic = 'force-dynamic';
+
 // GET /api/products/stats - دریافت آمار محصولات
 export async function GET(request: NextRequest) {
   try {

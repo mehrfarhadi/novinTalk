@@ -42,6 +42,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DeviceTypeTreeSelector } from "@/components/device-type-tree-selector";
+import { SearchParamsWrapper } from "@/app/_components/SearchParamsWrapper";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -201,7 +202,7 @@ function useDebounce(value: string, delay: number) {
   return debouncedValue;
 }
 
-export default function ProductsPage() {
+function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   
@@ -1390,5 +1391,13 @@ export default function ProductsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <SearchParamsWrapper>
+      <ProductsPageContent />
+    </SearchParamsWrapper>
   );
 } 

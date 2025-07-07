@@ -1,19 +1,38 @@
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Home, ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-6xl font-bold text-gray-800 mb-4">404</h1>
-        <h2 className="text-2xl font-semibold text-gray-600 mb-4">صفحه مورد نظر یافت نشد</h2>
-        <p className="text-gray-500 mb-8">متأسفانه صفحه‌ای که به دنبال آن هستید وجود ندارد.</p>
-        <Link 
-          href="/"
-          className="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors"
-        >
-          بازگشت به خانه
-        </Link>
-      </div>
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <Card className="w-full max-w-md text-center">
+        <CardHeader>
+          <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+            <span className="text-2xl font-bold text-muted-foreground">404</span>
+          </div>
+          <CardTitle className="text-2xl">صفحه یافت نشد</CardTitle>
+          <CardDescription>
+            صفحه‌ای که به دنبال آن هستید وجود ندارد یا منتقل شده است.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button asChild className="flex-1">
+              <Link href="/">
+                <Home className="h-4 w-4 ml-2" />
+                صفحه اصلی
+              </Link>
+            </Button>
+            <Button variant="outline" asChild className="flex-1">
+              <Link href="/products">
+                <ArrowLeft className="h-4 w-4 ml-2" />
+                محصولات
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 } 

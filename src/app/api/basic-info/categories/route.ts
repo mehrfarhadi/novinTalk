@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
 
+// This API needs to be dynamic for admin session
+export const dynamic = 'force-dynamic';
+
 // دریافت لیست دسته‌بندی‌ها
 export async function GET() {
   try {

@@ -90,8 +90,8 @@ export const authOptions: AuthOptions = {
       if (user) {
         console.log("JWT Callback - User:", user);
         token.id = user.id;
-        token.username = user.username;
-        token.isSuperAdmin = user.isSuperAdmin;
+        token.username = (user as any).username;
+        token.isSuperAdmin = (user as any).isSuperAdmin;
       }
       return token;
     },

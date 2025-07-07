@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Home, Database, Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 
 export function Sidebar() {

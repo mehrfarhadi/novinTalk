@@ -43,6 +43,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeviceTypeTreeSelector } from "@/components/device-type-tree-selector";
 import { ProductCard } from "@/components/product-card";
+import { SearchParamsWrapper } from "@/app/_components/SearchParamsWrapper";
 import Link from "next/link";
 import Image from "next/image";
 import Head from "next/head";
@@ -312,7 +313,7 @@ const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
   );
 };
 
-export default function LaserConsultationPage() {
+function LaserConsultationPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -1039,5 +1040,13 @@ export default function LaserConsultationPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function LaserConsultationPage() {
+  return (
+    <SearchParamsWrapper>
+      <LaserConsultationPageContent />
+    </SearchParamsWrapper>
   );
 } 

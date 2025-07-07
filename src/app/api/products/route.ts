@@ -4,6 +4,9 @@ import { authOptions } from "@/server/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 
+// This API needs to be dynamic for user session
+export const dynamic = 'force-dynamic';
+
 // GET /api/products - دریافت لیست محصولات
 export async function GET(request: NextRequest) {
   try {

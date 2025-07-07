@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+// Force dynamic rendering since we use request.url
+export const dynamic = 'force-dynamic';
+
 // Helper function to get device count including descendants
 async function getDeviceCountWithDescendants(deviceTypeId: number): Promise<number> {
   // Get direct devices count

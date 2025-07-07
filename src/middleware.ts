@@ -37,7 +37,6 @@ export const config = {
     '/login',
     '/register',
     '/dashboard/:path*',
-    '/notion/:path*',
     '/articles/:path*',
   ],
 }; 

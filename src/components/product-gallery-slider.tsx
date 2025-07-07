@@ -373,7 +373,7 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
             className="relative w-full h-full max-w-6xl max-h-[90vh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {items[modalIndex].type === 'image' ? (
+            {items[modalIndex] && (items[modalIndex].type === 'image' ? (
               <Image
                 src={items[modalIndex].url}
                 alt={items[modalIndex].alt || `${deviceName} - تصویر ${modalIndex + 1}`}
@@ -392,10 +392,10 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
                 autoPlay
                 className="max-w-full max-h-full"
               >
-                <source src={items[modalIndex].url} type={items[modalIndex].mime || 'video/mp4'} />
+                <source src={items[modalIndex]?.url} type={items[modalIndex]?.mime || 'video/mp4'} />
                 مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
               </video>
-            )}
+            ))}
           </div>
 
           {/* Info */}
@@ -403,10 +403,10 @@ const ProductGallerySlider = ({ images, deviceName = 'محصول', className = '
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg mb-1">
-                  {items[modalIndex].alt || `${deviceName} - تصویر ${modalIndex + 1}`}
+                  {items[modalIndex]?.alt || `${deviceName} - تصویر ${modalIndex + 1}`}
                 </h3>
                 <p className="text-gray-300 text-sm">
-                  {modalIndex + 1} از {items.length} {items[modalIndex].type === 'image' ? 'تصویر' : 'ویدیو'}
+                  {modalIndex + 1} از {items.length} {items[modalIndex]?.type === 'image' ? 'تصویر' : 'ویدیو'}
                 </p>
               </div>
               

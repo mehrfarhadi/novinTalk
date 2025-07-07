@@ -26,8 +26,7 @@ export const metadata: Metadata = {
 };
 
 // Disable all caching for real-time data
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 600;
 
 const breadcrumbItems = [
   { label: 'خانه', href: '/' },

@@ -313,8 +313,9 @@ export async function fetchArticleWithBlocks(slug: string): Promise<Article | nu
     if (basicArticle.blocks && basicArticle.blocks.length > 0) {
       console.log('Trying to populate blocks separately...');
       
-      for (let i = 0; i < basicArticle.blocks.length; i++) {
-        const block = basicArticle.blocks[i];
+      const blocks = basicArticle.blocks;
+      for (let i = 0; i < blocks.length; i++) {
+        const block = blocks[i];
         
         if (block && (block.__component === 'shared.media' || block.__component === 'shared.slider')) {
           console.log(`Trying to populate block ${block.id} of type ${block.__component}`);

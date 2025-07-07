@@ -1,7 +1,6 @@
 import "@/styles/globals.css";
 import { type Metadata } from "next";
 import { Toaster } from "sonner";
-import { TRPCReactProvider } from "@/trpc/react";
 import { Providers } from "./providers";
 import { ConditionalHeader } from "@/components/conditional-header";
 import { ConditionalFooter } from "@/components/conditional-footer";
@@ -136,14 +135,12 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <Providers>
-          <TRPCReactProvider>
-            <VerticalLaserLoader />
-            <ConditionalHeader />
-            <main>
-              {children}
-            </main>
-            <ConditionalFooter />
-          </TRPCReactProvider>
+          <VerticalLaserLoader />
+          <ConditionalHeader />
+          <main>
+            {children}
+          </main>
+          <ConditionalFooter />
         </Providers>
         <Toaster position="top-center" />
       </body>

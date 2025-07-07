@@ -1,5 +1,7 @@
 "use client";
 
+// Dashboard pages are client-side only, no need for dynamic config
+
 import { useSession } from "next-auth/react";
 import { redirect } from "next/navigation";
 import { DataTable } from "@/app/_components/DataTable";

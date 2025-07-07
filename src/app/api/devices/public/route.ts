@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 
+// Force dynamic rendering since we use request.url
+export const dynamic = 'force-dynamic';
+
 // Helper function to serialize BigInt values
 function serializeData(data: any): any {
   return JSON.parse(JSON.stringify(data, (key, value) =>

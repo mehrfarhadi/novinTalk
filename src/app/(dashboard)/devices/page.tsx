@@ -1,5 +1,7 @@
 "use client";
 
+// Dashboard pages are client-side only, no need for dynamic config
+
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

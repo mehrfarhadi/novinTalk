@@ -1,6 +1,5 @@
-"use client";
+export const revalidate = 600;
 
-import { motion } from "framer-motion";
 import { FileText, Users, ShoppingCart, AlertTriangle, Scale, RefreshCw } from "lucide-react";
 import Head from "next/head";
 
@@ -63,12 +62,7 @@ export default function TermsPage() {
       <div className="min-h-screen bg-background text-foreground">
         <div className="container mx-auto px-4 py-16">
           {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
+          <div className="text-center mb-16">
             <div className="flex items-center justify-center mb-6">
               <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-2xl flex items-center justify-center">
                 <Scale className="w-8 h-8 text-green-600 dark:text-green-400" />
@@ -83,16 +77,13 @@ export default function TermsPage() {
             <div className="text-sm text-muted-foreground mt-4">
               آخرین بروزرسانی: {new Date().toLocaleDateString('fa-IR')}
             </div>
-          </motion.div>
+          </div>
 
           {/* Main Terms Sections */}
           <div className="max-w-4xl mx-auto space-y-8">
             {termsSections.map((section, index) => (
-              <motion.div
+              <div
                 key={section.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
                 className="bg-card rounded-2xl p-8 shadow-lg border border-border"
               >
                 <div className="flex items-start space-x-4 space-x-reverse">
@@ -106,45 +97,32 @@ export default function TermsPage() {
                     </p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
 
           {/* Additional Terms */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="max-w-4xl mx-auto mt-16"
-          >
+          <div className="max-w-4xl mx-auto mt-16">
             <h3 className="text-2xl font-bold mb-8 text-center">
               سایر شرایط مهم
             </h3>
             <div className="grid gap-6">
               {additionalTerms.map((term, index) => (
-                <motion.div
+                <div
                   key={term.title}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: 0.9 + index * 0.1 }}
                   className="bg-muted/50 rounded-xl p-6 border border-border"
                 >
                   <h4 className="font-bold mb-3 text-lg">{term.title}</h4>
                   <p className="text-muted-foreground leading-relaxed">
                     {term.content}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
-          </motion.div>
+          </div>
 
           {/* Contact Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 1.2 }}
-            className="max-w-4xl mx-auto mt-16"
-          >
+          <div className="max-w-4xl mx-auto mt-16">
             <div className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-950 dark:to-blue-950 rounded-2xl p-8 border border-border">
               <h3 className="text-2xl font-bold mb-4 text-center">
                 سوال یا ابهامی دارید؟
@@ -166,7 +144,7 @@ export default function TermsPage() {
                 ساعات پاسخگویی: شنبه تا چهارشنبه ۸:۳۰ الی ۱۷:۰۰
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </>
