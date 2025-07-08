@@ -52,5 +52,5 @@ jobs:
           port: ${{ secrets.PORT }}
           script: |
             echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u $ --password-stdin
-            sudo docker pull ghcr.io/novin/novintalk:latest
-            sudo docker-compose -f /opt/novin/docker-compose.yml up -d --force-recreate --remove-orphans
+            sudo docker pull ghcr.io/mehrfarhadi/novintalk:latest
+            sudo docker-compose -f /opt/novintalk/docker-compose.yml up -d --force-recreate --remove-orphans
