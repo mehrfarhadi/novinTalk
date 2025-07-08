@@ -26,5 +26,22 @@ services:
     ports:
       - "5432:5432"
 
+  novintalk:
+    image: ghcr.io/mehrfarhadi/novintalk:latest
+    container_name: novintalk-app
+    env_file:
+      - .env
+    restart: unless-stopped
+    ports:
+      - "3000:3002"
+    volumes:
+      - ./uploads:/app/public/uploads
+    networks:
+      - novintalk-network
+
 volumes:
-  postgres_data: 
+  postgres_data:
+
+networks:
+  novintalk-network:
+    external: true 
