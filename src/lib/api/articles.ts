@@ -366,7 +366,7 @@ export async function logArticleView(articleId: number): Promise<void> {
   const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
   
   if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_STRAPI_API_URL is not defined, skipping view log');
+    console.warn('NEXT_PUBLIC_STRAPI_API_URL is n۲ot defined, skipping view log');
     return;
   }
 
