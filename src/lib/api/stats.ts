@@ -5,7 +5,7 @@ export interface SiteStats {
 }
 
 export async function fetchSiteStats(): Promise<SiteStats> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     // Fetch articles count and total views
