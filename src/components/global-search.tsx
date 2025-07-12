@@ -288,7 +288,7 @@ export function GlobalSearch() {
     if (!imageUrl) return isArticle ? '/images/placeholder.jpg' : '/placeholder-device.jpg';
     
     if (isArticle) {
-      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
       if (imageUrl.startsWith('http')) {
         return imageUrl;
       }

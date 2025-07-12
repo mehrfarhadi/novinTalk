@@ -22,7 +22,7 @@ export default function MediaBlock({ files, title }: MediaBlockProps) {
     if (file.url.startsWith('http')) {
       return file.url;
     }
-    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337'}${file.url}`;
+    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir'}${file.url}`;
   };
 
   const isImage = (file: MediaFile): boolean => {

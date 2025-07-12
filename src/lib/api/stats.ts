@@ -49,4 +49,4 @@ export async function fetchSiteStats(): Promise<SiteStats> {
     console.error('Error fetching site stats:', error);
     throw error;
   }
-} 
+}

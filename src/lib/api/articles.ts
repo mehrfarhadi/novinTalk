@@ -117,7 +117,7 @@ export interface CategoriesResponse {
 
 // Fetch categories from Strapi
 export async function fetchCategories(): Promise<Category[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
   
   try {
     const response = await fetch(`${apiUrl}/api/categories?sort=name:asc`, {
@@ -147,7 +147,7 @@ export async function fetchArticles(
   page: number = 1, 
   pageSize: number = 12
 ): Promise<ArticlesResponse> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     const queryParams = new URLSearchParams({
@@ -195,7 +195,7 @@ export async function fetchArticles(
 }
 
 export async function fetchArticleBySlug(slug: string): Promise<Article | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     // Define strategies with proper typing
@@ -285,7 +285,7 @@ export async function fetchArticleBySlug(slug: string): Promise<Article | null> 
 
 // تابع جدید برای fetch کردن مستقیم بلاک‌ها
 export async function fetchArticleWithBlocks(slug: string): Promise<Article | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     // ابتدا مقاله اصلی را بگیریم
@@ -346,7 +346,7 @@ export async function fetchArticleWithBlocks(slug: string): Promise<Article | nu
 
 // Log article view
 export async function logArticleView(articleId: number): Promise<void> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     const updateResponse = await fetch(`${apiUrl}/api/articles/${articleId}`, {
@@ -380,7 +380,7 @@ export interface SiteStats {
 }
 
 export async function fetchSiteStats(): Promise<SiteStats> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     // Fetch articles count
@@ -433,7 +433,7 @@ export function extractSEOFromBlocks(blocks: Block[]): { metaTitle?: string; met
 
 // Fetch media blocks separately if needed
 export async function fetchMediaBlock(blockId: number): Promise<any> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     // Try to fetch from different possible endpoints
@@ -477,7 +477,7 @@ export async function fetchRelatedArticles(
   categoryId?: number,
   limit: number = 4
 ): Promise<Article[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     const queryParams = new URLSearchParams({

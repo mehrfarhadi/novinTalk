@@ -23,8 +23,6 @@ RUN npx prisma generate
 
 # تعریف متغیرهای محیطی برای build
 ENV SKIP_ENV_VALIDATION=1
-ENV NEXT_PUBLIC_STRAPI_API_URL=http://localhost:1337
-
 # ساخت پروژه
 RUN npm run build
 
@@ -66,7 +64,7 @@ EXPOSE 3000
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
-ENV NEXT_PUBLIC_STRAPI_API_URL="http://localhost:1337"
+ENV NEXT_PUBLIC_STRAPI_API_URL="https://strapi.dglaser.ir"
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["npm", "start"]

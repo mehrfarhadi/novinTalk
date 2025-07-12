@@ -69,7 +69,7 @@ const getImageUrl = (article: Article): string => {
       return article.cover.url;
     }
     // Otherwise, prepend Strapi base URL
-    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337'}${article.cover.url}`;
+    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir'}${article.cover.url}`;
   }
   
   // Fallback to placeholder

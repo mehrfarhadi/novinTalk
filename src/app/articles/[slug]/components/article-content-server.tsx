@@ -16,7 +16,7 @@ interface ArticleContentProps {
 const getImageUrl = (article: Article): string => {
   if (!article.cover) return '/images/placeholder.jpg';
   
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
   if (article.cover.url.startsWith('http')) {
     return article.cover.url;
   }
