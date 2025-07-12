@@ -40,7 +40,7 @@ services:
       - novintalk-network
 
 volumes:
-  postgres_data:
+  postgres_data: 
 
 networks:
   novintalk-network:

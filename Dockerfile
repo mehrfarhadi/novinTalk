@@ -44,6 +44,11 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 
+# ایجاد دایرکتوری uploads و تنظیم permissions
+RUN mkdir -p /app/public/uploads && \
+    chown -R nextjs:nodejs /app/public/uploads && \
+    chmod -R 755 /app/public/uploads
+
 # کپی و تنظیم entrypoint قبل از تغییر کاربر
 COPY ./entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

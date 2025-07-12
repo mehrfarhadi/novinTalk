@@ -25,8 +25,23 @@ const nextConfig = {
         hostname: 'strapi.io',
         pathname: '/**',
       },
+      // Allow all domains for production
+      {
+        protocol: 'http',
+        hostname: '**',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**',
+        pathname: '/**',
+      },
     ],
     unoptimized: process.env.NODE_ENV === 'development',
+  },
+  // Configure static file serving
+  experimental: {
+    outputFileTracingRoot: process.cwd(),
   },
 }
 
