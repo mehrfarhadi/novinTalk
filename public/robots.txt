@@ -9,7 +9,7 @@ Allow: /contact
 Allow /article
 
 # Sitemap
-Sitemap: https://novintalk.com/sitemap.xml
+Sitemap: https://dglaser.ir/sitemap.xml
 
 # Block admin and private areas
 Disallow: /admin/

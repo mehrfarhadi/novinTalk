@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر | نوین تاک',
+  title: 'مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر | دیجی لیزر',
   description: 'مشاوره تخصصی خرید دستگاه لیزر با بهترین قیمت. مقایسه مشخصات فنی، کاربردها و قیمت دستگاه‌های لیزر برش، حکاکی و جوشکاری. مشاوره رایگان',
   keywords: [
     'مشاوره خرید دستگاه لیزر',
@@ -20,9 +20,9 @@ export const metadata: Metadata = {
     'لیزر حکاکی چوب',
     'مشاوره رایگان لیزر'
   ],
-  authors: [{ name: 'نوین تاک' }],
-  creator: 'نوین تاک',
-  publisher: 'نوین تاک',
+  authors: [{ name: 'دیجی لیزر' }],
+  creator: 'دیجی لیزر',
+  publisher: 'دیجی لیزر',
   robots: {
     index: true,
     follow: true,
@@ -37,30 +37,30 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fa_IR',
-    url: 'https://novintalk.com/services/laser-consultation',
+    url: 'https://dglaser.ir/services/laser-consultation',
     title: 'مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر',
     description: 'مشاوره تخصصی و انتخاب بهترین دستگاه لیزر برای کسب و کار شما با بهترین قیمت. مقایسه مشخصات فنی و کاربردهای مختلف',
-    siteName: 'نوین تاک',
+    siteName: 'دیجی لیزر',
     images: [
       {
         url: '/images/laser-consultation-og.jpg',
         width: 1200,
         height: 630,
-        alt: 'مشاوره خرید دستگاه لیزر - نوین تاک'
+        alt: 'مشاوره خرید دستگاه لیزر - دیجی لیزر'
       }
     ]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'مشاوره خرید دستگاه لیزر | نوین تاک',
+    title: 'مشاوره خرید دستگاه لیزر | دیجی لیزر',
     description: 'مشاوره تخصصی خرید دستگاه لیزر با بهترین قیمت. مقایسه و انتخاب بهترین دستگاه لیزر',
     images: ['/images/laser-consultation-twitter.jpg']
   },
   alternates: {
-    canonical: 'https://novintalk.com/services/laser-consultation',
+    canonical: 'https://dglaser.ir/services/laser-consultation',
     languages: {
-      'fa-IR': 'https://novintalk.com/services/laser-consultation',
-      'en-US': 'https://novintalk.com/en/services/laser-consultation'
+      'fa-IR': 'https://dglaser.ir/services/laser-consultation',
+      'en-US': 'https://dglaser.ir/en/services/laser-consultation'
     }
   },
   verification: {
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL('https://novintalk.com'),
+  metadataBase: new URL('https://dglaser.ir'),
   other: {
     'revisit-after': '7 days',
     'distribution': 'global',

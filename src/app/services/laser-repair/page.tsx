@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export const metadata: Metadata = {
-  title: 'تعمیرات دستگاه لیزر فایبر | خدمات تخصصی تعمیر لیزر | نوین تاک',
+  title: 'تعمیرات دستگاه لیزر فایبر | خدمات تخصصی تعمیر لیزر | دیجی لیزر',
   description: 'تعمیرات تخصصی انواع دستگاه های لیزر فایبر، جوش لیزر، برش لیزر فلزات توسط متخصصان مجرب. تعمیر سورس لیزر، فیبر، گان و هد دستگاه لیزر با گارانتی.',
   keywords: [
     'تعمیر دستگاه لیزر',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     'تعمیر هد لیزر',
     'خدمات تعمیر لیزر',
     'تعمیرات تخصصی لیزر',
-    'نوین تاک'
+    'دیجی لیزر'
   ],
 };
 
@@ -169,7 +169,7 @@ export default function LaserRepairPage() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-foreground mb-4">
-              چرا نوین تاک را انتخاب کنید؟
+              چرا دیجی لیزر را انتخاب کنید؟
             </h2>
           </div>
 

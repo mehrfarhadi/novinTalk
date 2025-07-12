@@ -6,7 +6,7 @@ const privacySections = [
   {
     icon: Shield,
     title: "تعهد به حفاظت از حریم خصوصی",
-    content: "نوین تاک متعهد به حفاظت از حریم خصوصی کاربران خود است. این سیاست نحوه جمع‌آوری، استفاده و حفاظت از اطلاعات شخصی شما را توضیح می‌دهد."
+    content: "دیجی لیزر متعهد به حفاظت از حریم خصوصی کاربران خود است. این سیاست نحوه جمع‌آوری، استفاده و حفاظت از اطلاعات شخصی شما را توضیح می‌دهد."
   },
   {
     icon: Database,
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
             حریم خصوصی
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            حفاظت از اطلاعات شخصی شما اولویت اصلی ماست. در ادامه سیاست حریم خصوصی نوین تاک را مطالعه کنید.
+            حفاظت از اطلاعات شخصی شما اولویت اصلی ماست. در ادامه سیاست حریم خصوصی دیجی لیزر را مطالعه کنید.
           </p>
           <div className="text-sm text-muted-foreground mt-4">
             آخرین بروزرسانی: {new Date().toLocaleDateString('fa-IR')}
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <div className="flex items-center text-sm text-muted-foreground">
                 <span className="font-medium">ایمیل:</span>
-                <span className="mr-2">privacy@novintalk.com</span>
+                <span className="mr-2">privacy@dglaser.ir</span>
               </div>
               <div className="flex items-center text-sm text-muted-foreground">
                 <span className="font-medium">تلفن:</span>

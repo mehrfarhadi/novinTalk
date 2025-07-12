@@ -41,7 +41,7 @@ export function MainNav() {
             href="/" 
             className="text-white font-bold text-2xl hover:scale-105 transition-transform duration-200"
           >
-            نوین تاک
+            دیجی لیزر
           </Link>
 
           {/* Desktop Navigation */}

@@ -396,7 +396,7 @@ export default function ProductDetailPage() {
       "image": images.filter(img => img !== '/placeholder-device.svg'),
       "brand": {
         "@type": "Brand",
-        "name": device.deviceType?.name || "نوین تاک"
+        "name": device.deviceType?.name || "دیجی لیزر"
       },
       "category": device.deviceType?.name,
       "sku": device.slug || device.id.toString(),
@@ -410,7 +410,7 @@ export default function ProductDetailPage() {
         "availability": "https://schema.org/InStock",
         "seller": {
           "@type": "Organization",
-          "name": "شرکت نوین تاک",
+          "name": "شرکت دیجی لیزر",
           "url": process.env.NEXT_PUBLIC_URL
         }
       },
@@ -440,7 +440,7 @@ export default function ProductDetailPage() {
       ],
       "manufacturer": {
         "@type": "Organization",
-        "name": "نوین تاک",
+        "name": "دیجی لیزر",
         "url": process.env.NEXT_PUBLIC_URL
       }
     };
@@ -468,7 +468,7 @@ export default function ProductDetailPage() {
     if (getPowerRange(device.models)) specs.push(getPowerRange(device.models));
     if (device.deviceType?.name) specs.push(device.deviceType.name);
     
-    return `${device.name} ${specs.length > 0 ? `- ${specs.join(' ')}` : ''} | نوین تاک`;
+    return `${device.name} ${specs.length > 0 ? `- ${specs.join(' ')}` : ''} | دیجی لیزر`;
   };
 
   // Share functionality
@@ -476,7 +476,7 @@ export default function ProductDetailPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: device?.name || 'محصول نوین تاک',
+          title: device?.name || 'محصول دیجی لیزر',
           text: device?.description || `${device?.name} - دستگاه لیزر پیشرفته`,
           url: window.location.href,
         });
@@ -610,7 +610,7 @@ export default function ProductDetailPage() {
               <meta itemProp="sku" content={device.slug || device.id.toString()} />
               <meta itemProp="mpn" content={device.id.toString()} />
               <div itemProp="brand" itemScope itemType="https://schema.org/Brand">
-                <meta itemProp="name" content={device.deviceType?.name || 'نوین تاک'} />
+                <meta itemProp="name" content={device.deviceType?.name || 'دیجی لیزر'} />
               </div>
 
               {/* Price Range */}
@@ -626,7 +626,7 @@ export default function ProductDetailPage() {
                   <meta itemProp="availability" content="https://schema.org/InStock" />
                   <meta itemProp="priceValidUntil" content={new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]} />
                   <div itemProp="seller" itemScope itemType="https://schema.org/Organization">
-                    <meta itemProp="name" content="شرکت نوین تاک" />
+                    <meta itemProp="name" content="شرکت دیجی لیزر" />
                     <meta itemProp="url" content={process.env.NEXT_PUBLIC_URL || ''} />
                   </div>
                 </div>

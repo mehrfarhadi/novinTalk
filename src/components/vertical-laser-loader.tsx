@@ -34,7 +34,7 @@ export function VerticalLaserLoader() {
               {/* Logo - No Background */}
               <Image
                 src="/HBC-LOGO-1-300x81.webp"
-                alt="نوین تاک"
+                alt="دیجی لیزر"
                 fill
                 className="object-contain"
                 priority

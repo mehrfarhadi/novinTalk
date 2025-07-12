@@ -7,26 +7,38 @@ import { ConditionalFooter } from "@/components/conditional-footer";
 import { VerticalLaserLoader } from "@/components/vertical-laser-loader";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_URL || 'https://novintalk.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_URL || ''),
   title: {
-    default: "نوین تاک | فروش دستگاه های لیزر و تجهیزات صنعتی",
-    template: "%s | نوین تاک"
+    default: "دیجی لیزر | فروشگاه تخصصی دستگاه های لیزر",
+    template: "%s | دیجی لیزر"
   },
-  description: "نوین تاک - مرجع تخصصی فروش دستگاه های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی با بهترین قیمت و کیفیت. مشاوره رایگان و گارانتی معتبر.",
+  description: "دیجی لیزر - مرجع تخصصی فروش دستگاه های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی با بهترین قیمت و کیفیت. مشاوره رایگان و گارانتی معتبر.",
   keywords: [
     "دستگاه لیزر",
     "برش لیزر", 
     "حکاکی لیزر",
     "دستگاه CNC",
     "تجهیزات صنعتی",
-    "نوین تاک",
+    "دیجی لیزر",
+    "تعمیر دستگاه لیزر",
+    "دستگاه لیزر چوب",
     "لیزر فایبر",
+    "برش فلز",
+    "تعمیرات سورس لیزر",
+    "دستگاه لیزر فیبر",
+    "دستگاه لیزر فلزات ",
     "لیزر CO2",
-    "ماشین آلات صنعتی"
+    "ماشین آلات صنعتی",
+    "دستگاه لیزر چوب",
+    "دستگاه لیزر فلزات",
+    "دستگاه لیزر فیبر",
+    "دستگاه لیزر چوب",
+    "دستگاه لیزر فلزات",
+    "لیزر CO2",
   ],
-  authors: [{ name: "شرکت نوین تاک" }],
-  creator: "نوین تاک",
-  publisher: "نوین تاک",
+  authors: [{ name: "شرکت دیجی لیزر" }],
+  creator: "دیجی لیزر",
+  publisher: "دیجی لیزر",
   robots: {
     index: true,
     follow: true,
@@ -42,21 +54,21 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'fa_IR',
     url: process.env.NEXT_PUBLIC_URL,
-    siteName: 'نوین تاک',
-    title: 'نوین تاک | فروش دستگاه های لیزر و تجهیزات صنعتی',
+    siteName: 'دیجی لیزر',
+    title: 'دیجی لیزر | فروش دستگاه های لیزر و تجهیزات صنعتی',
     description: 'مرجع تخصصی فروش دستگاه های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی با بهترین قیمت و کیفیت',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'نوین تاک - دستگاه های لیزر',
+        alt: 'دیجی لیزر - دستگاه های لیزر',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'نوین تاک | فروش دستگاه های لیزر و تجهیزات صنعتی',
+    title: 'دیجی لیزر | فروش دستگاه های لیزر و تجهیزات صنعتی',
     description: 'مرجع تخصصی فروش دستگاه های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی',
     images: ['/og-image.jpg'],
   },
@@ -105,8 +117,8 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "Organization",
-              "name": "شرکت نوین تاک",
-              "alternateName": "نوین تاک",
+              "name": "شرکت دیجی لیزر",
+              "alternateName": "دیجی لیزر",
               "url": process.env.NEXT_PUBLIC_URL,
               "logo": `${process.env.NEXT_PUBLIC_URL}/logo.png`,
               "contactPoint": {
@@ -117,9 +129,9 @@ export default function RootLayout({
                 "availableLanguage": "Persian"
               },
               "sameAs": [
-                "https://instagram.com/novintalk",
-                "https://t.me/novintalk",
-                "https://linkedin.com/company/novintalk"
+                "https://instagram.com/dglaser",
+                "https://t.me/dglaser",
+                "https://linkedin.com/company/dglaser"
               ],
               "address": {
                 "@type": "PostalAddress",

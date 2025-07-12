@@ -567,8 +567,8 @@ function LaserConsultationPageContent() {
     "description": "مشاوره تخصصی و انتخاب بهترین دستگاه لیزر برای کسب و کار شما. مقایسه قیمت، مشخصات فنی و کاربردهای مختلف دستگاه‌های لیزر",
     "provider": {
       "@type": "Organization",
-      "name": "نوین تاک",
-      "url": "https://novintalk.com"
+      "name": "دیجی لیزر",
+      "url": "https://dglaser.ir"
     },
     "serviceType": "مشاوره فنی",
     "areaServed": "ایران",
@@ -583,15 +583,15 @@ function LaserConsultationPageContent() {
   return (
     <>
       <Head>
-        <title>مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر | نوین تاک</title>
+        <title>مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر | دیجی لیزر</title>
         <meta name="description" content="مشاوره تخصصی خرید دستگاه لیزر با بهترین قیمت. مقایسه مشخصات فنی، کاربردها و قیمت دستگاه‌های لیزر برش، حکاکی و جوشکاری. مشاوره رایگان" />
         <meta name="keywords" content="مشاوره خرید دستگاه لیزر, قیمت دستگاه لیزر, دستگاه لیزر برش, دستگاه لیزر حکاکی, مقایسه دستگاه لیزر, خرید دستگاه لیزر" />
         <meta property="og:title" content="مشاوره خرید دستگاه لیزر | انتخاب بهترین دستگاه لیزر" />
         <meta property="og:description" content="مشاوره تخصصی و انتخاب بهترین دستگاه لیزر برای کسب و کار شما با بهترین قیمت" />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://novintalk.com/services/laser-consultation" />
+        <meta property="og:url" content="https://dglaser.ir/services/laser-consultation" />
         <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://novintalk.com/services/laser-consultation" />
+        <link rel="canonical" href="https://dglaser.ir/services/laser-consultation" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

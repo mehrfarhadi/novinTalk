@@ -50,7 +50,7 @@ export function Footer() {
                 <span className="text-white font-bold text-lg">ن</span>
               </div>
               <div>
-                <h3 className="text-xl font-bold">نوین تاک</h3>
+                <h3 className="text-xl font-bold">دیجی لیزر</h3>
                 <p className="text-slate-300 text-sm">دستگاه‌های لیزر و تجهیزات صنعتی</p>
               </div>
             </div>
@@ -97,7 +97,7 @@ export function Footer() {
               </div>
               <div className="flex items-center text-slate-400 text-sm">
                 <Mail className="w-4 h-4 ml-2 text-blue-400" />
-                <span>info@novintalk.com</span>
+                <span>info@dglaser.ir</span>
               </div>
               <div className="flex items-start text-slate-400 text-sm">
                 <MapPin className="w-4 h-4 ml-2 mt-0.5 text-red-400 flex-shrink-0" />
@@ -131,7 +131,7 @@ export function Footer() {
           className="border-t border-slate-700 mt-8 pt-6 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0"
         >
           <div className="text-slate-400 text-sm text-center md:text-right">
-            © {new Date().getFullYear()} نوین تاک. تمامی حقوق محفوظ است.
+            © {new Date().getFullYear()} دیجی لیزر. تمامی حقوق محفوظ است.
           </div>
           <div className="flex space-x-6 space-x-reverse text-slate-400 text-sm">
             <Link href="/privacy" className="hover:text-white transition-colors">

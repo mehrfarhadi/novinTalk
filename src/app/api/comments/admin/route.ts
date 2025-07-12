@@ -43,8 +43,8 @@ export async function POST(request: NextRequest) {
     const comment = await prisma.comment.create({
       data: {
         content: content.trim(),
-        sender: 'ادمین نوین تاک',
-        email: 'admin@novintalk.com',
+        sender: 'ادمین دیجی لیزر',
+        email: 'admin@dglaser.ir',
         rating: null, // Admin replies don't have ratings
         productId: productId ? parseInt(productId) : null,
         repairId: repairId ? parseInt(repairId) : null,
