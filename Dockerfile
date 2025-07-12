@@ -21,8 +21,11 @@ COPY . .
 # تولید Prisma client
 RUN npx prisma generate
 
-# ساخت پروژه با skip کردن env validation
+# تعریف متغیرهای محیطی برای build
 ENV SKIP_ENV_VALIDATION=1
+ENV NEXT_PUBLIC_STRAPI_API_URL=http://localhost:1337
+
+# ساخت پروژه
 RUN npm run build
 
 # استیج سوم: اجرای production
@@ -63,6 +66,7 @@ EXPOSE 3000
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+ENV NEXT_PUBLIC_STRAPI_API_URL="http://localhost:1337"
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["npm", "start"]

@@ -10,6 +10,7 @@ services:
       - DATABASE_URL=postgresql://postgres:password@postgres:5432/aromsa
       - NEXTAUTH_URL=http://localhost:3000
       - NEXTAUTH_SECRET=your-secret-key-here
+      - NEXT_PUBLIC_STRAPI_API_URL=http://localhost:1337
     depends_on:
       - postgres
     restart: unless-stopped
@@ -31,6 +32,8 @@ services:
     container_name: novintalk-app
     env_file:
       - .env
+    environment:
+      - NEXT_PUBLIC_STRAPI_API_URL=${NEXT_PUBLIC_STRAPI_API_URL:-http://localhost:1337}
     restart: unless-stopped
     ports:
       - "3000:3002"

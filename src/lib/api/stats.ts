@@ -5,11 +5,7 @@ export interface SiteStats {
 }
 
 export async function fetchSiteStats(): Promise<SiteStats> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    throw new Error('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     // Fetch articles count and total views

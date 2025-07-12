@@ -113,47 +113,45 @@ export async function GET(request: NextRequest) {
   const page = parseInt(searchParams.get('page') || '1');
   const categoryId = searchParams.get('categoryId');
 
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
   
   // If Strapi is available, try to fetch from it
-  if (apiUrl) {
-    try {
-      const queryParams = new URLSearchParams({
-        'pagination[page]': page.toString(),
-        'pagination[pageSize]': limit.toString(),
-        'populate[cover]': '*',
-        'populate[author]': '*',
-        'populate[category]': '*',
-        'sort[0]': 'createdAt:desc',
-      });
+  try {
+    const queryParams = new URLSearchParams({
+      'pagination[page]': page.toString(),
+      'pagination[pageSize]': limit.toString(),
+      'populate[cover]': '*',
+      'populate[author]': '*',
+      'populate[category]': '*',
+      'sort[0]': 'createdAt:desc',
+    });
 
-      // Add search filter
-      if (search.trim()) {
-        queryParams.append('filters[$or][0][title][$containsi]', search);
-        queryParams.append('filters[$or][1][description][$containsi]', search);
-      }
-
-      // Add category filter
-      if (categoryId) {
-        queryParams.append('filters[category][id][$eq]', categoryId);
-      }
-
-      const url = `${apiUrl}/api/articles?${queryParams.toString()}`;
-      
-      const response = await fetch(url, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        next: { revalidate: 60 } // Cache for 1 minute
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        return NextResponse.json(data);
-      }
-    } catch (error) {
-      console.error('Strapi connection failed, using mock data:', error);
+    // Add search filter
+    if (search.trim()) {
+      queryParams.append('filters[$or][0][title][$containsi]', search);
+      queryParams.append('filters[$or][1][description][$containsi]', search);
     }
+
+    // Add category filter
+    if (categoryId) {
+      queryParams.append('filters[category][id][$eq]', categoryId);
+    }
+
+    const url = `${apiUrl}/api/articles?${queryParams.toString()}`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      next: { revalidate: 60 } // Cache for 1 minute
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return NextResponse.json(data);
+    }
+  } catch (error) {
+    console.error('Strapi connection failed, using mock data:', error);
   }
 
   // Use mock data when Strapi is not available

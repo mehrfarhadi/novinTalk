@@ -117,13 +117,8 @@ export interface CategoriesResponse {
 
 // Fetch categories from Strapi
 export async function fetchCategories(): Promise<Category[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
   
-  if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-    return [];
-  }
-
   try {
     const response = await fetch(`${apiUrl}/api/categories?sort=name:asc`, {
       cache: 'no-store',
@@ -152,11 +147,7 @@ export async function fetchArticles(
   page: number = 1, 
   pageSize: number = 12
 ): Promise<ArticlesResponse> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    throw new Error('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     const queryParams = new URLSearchParams({
@@ -204,11 +195,7 @@ export async function fetchArticles(
 }
 
 export async function fetchArticleBySlug(slug: string): Promise<Article | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    throw new Error('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     // Define strategies with proper typing
@@ -298,11 +285,7 @@ export async function fetchArticleBySlug(slug: string): Promise<Article | null> 
 
 // تابع جدید برای fetch کردن مستقیم بلاک‌ها
 export async function fetchArticleWithBlocks(slug: string): Promise<Article | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    throw new Error('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     // ابتدا مقاله اصلی را بگیریم
@@ -363,12 +346,7 @@ export async function fetchArticleWithBlocks(slug: string): Promise<Article | nu
 
 // Log article view
 export async function logArticleView(articleId: number): Promise<void> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_STRAPI_API_URL is n۲ot defined, skipping view log');
-    return;
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     const updateResponse = await fetch(`${apiUrl}/api/articles/${articleId}`, {
@@ -402,16 +380,7 @@ export interface SiteStats {
 }
 
 export async function fetchSiteStats(): Promise<SiteStats> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_STRAPI_API_URL is not defined, using fallback stats');
-    return {
-      totalArticles: 0,
-      totalAuthors: 0,
-      totalViews: 0,
-    };
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     // Fetch articles count
@@ -464,11 +433,7 @@ export function extractSEOFromBlocks(blocks: Block[]): { metaTitle?: string; met
 
 // Fetch media blocks separately if needed
 export async function fetchMediaBlock(blockId: number): Promise<any> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    return null;
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     // Try to fetch from different possible endpoints
@@ -512,48 +477,35 @@ export async function fetchRelatedArticles(
   categoryId?: number,
   limit: number = 4
 ): Promise<Article[]> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL;
-  
-  if (!apiUrl) {
-    console.warn('NEXT_PUBLIC_STRAPI_API_URL is not defined');
-    return [];
-  }
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337';
 
   try {
     const queryParams = new URLSearchParams({
       'pagination[pageSize]': limit.toString(),
       'populate': '*',
       'sort[0]': 'createdAt:desc',
+      'filters[id][$ne]': currentArticleId.toString(),
     });
 
-    // Exclude current article
-    queryParams.append('filters[id][$ne]', currentArticleId.toString());
-
-    // Filter by category if provided
     if (categoryId) {
       queryParams.append('filters[category][id][$eq]', categoryId.toString());
     }
 
     const url = `${apiUrl}/api/articles?${queryParams.toString()}`;
-    console.log('Fetching related articles from Strapi:', url);
-
     const response = await fetch(url, {
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
       },
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(10000)
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`Failed to fetch related articles: ${response.status}`, errorText);
-      return [];
+    if (response.ok) {
+      const data = await response.json();
+      return data.data || [];
     }
 
-    const data = await response.json();
-    console.log('Related articles fetched successfully:', data.data?.length || 0, 'articles');
-    return data.data || [];
+    return [];
   } catch (error) {
     console.error('Error fetching related articles:', error);
     return [];
