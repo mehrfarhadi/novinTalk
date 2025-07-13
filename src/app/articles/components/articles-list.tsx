@@ -70,11 +70,9 @@ export default function ArticlesList({
       }
     };
 
-    // Only fetch if we don't have initial data or if search/category/page changed
-    if (!initialData || debouncedSearchQuery || selectedCategory || currentPage !== initialPage) {
-      loadArticles();
-    }
-  }, [debouncedSearchQuery, selectedCategory, currentPage, initialData, initialPage]);
+    // Always fetch on mount, or if search/category/page changed
+    loadArticles();
+  }, [debouncedSearchQuery, selectedCategory, currentPage]);
 
   // Reset page when search or category changes
   useEffect(() => {

@@ -4,7 +4,12 @@ const nextConfig = {
     NEXT_PUBLIC_STRAPI_API_URL: process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir',
   },
   images: {
-    domains: ['localhost', '127.0.0.1'],
+    domains: [
+      'localhost', 
+      '127.0.0.1',
+      'strapi.dglaser.ir',
+      'dglaser.ir'
+    ],
     remotePatterns: [
       {
         protocol: 'http',
@@ -16,6 +21,16 @@ const nextConfig = {
         protocol: 'http',
         hostname: '127.0.0.1',
         port: '1337',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'strapi.dglaser.ir',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'dglaser.ir',
         pathname: '/**',
       },
       {

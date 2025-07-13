@@ -15,11 +15,21 @@ interface ArticleCardProps {
 // Helper function to get image URL
 const getImageUrl = (article: Article): string => {
   if (article.cover?.url) {
+    // If it's already a full URL, return it
     if (article.cover.url.startsWith('http')) {
       return article.cover.url;
     }
-    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir'}${article.cover.url}`;
+    
+    // If it's a relative URL, construct the full URL
+    const baseUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    
+    // Remove leading slash if present to avoid double slashes
+    const cleanUrl = article.cover.url.startsWith('/') ? article.cover.url.slice(1) : article.cover.url;
+    
+    return `${baseUrl}/${cleanUrl}`;
   }
+  
+  // Fallback to placeholder
   return "/placeholder-article.jpg";
 };
 
@@ -38,7 +48,10 @@ export default function ArticleCard({ article }: ArticleCardProps) {
               fill
               className="object-cover transition-transform duration-500 group-hover:scale-110"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+              priority={false}
+              unoptimized={process.env.NODE_ENV === 'production'}
               onError={(e) => {
+                console.error('Image failed to load:', imageUrl);
                 const target = e.target as HTMLImageElement;
                 target.src = "/placeholder-article.jpg";
               }}

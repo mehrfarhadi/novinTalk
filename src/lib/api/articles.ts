@@ -120,7 +120,10 @@ export async function fetchCategories(): Promise<Category[]> {
   const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
   
   try {
-    const response = await fetch(`${apiUrl}/api/categories?sort=name:asc`, {
+    const queryParams = new URLSearchParams();
+    queryParams.append('sort', 'name:asc');
+    
+    const response = await fetch(`${apiUrl}/api/categories?${queryParams.toString()}`, {
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
@@ -150,12 +153,13 @@ export async function fetchArticles(
   const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
-    const queryParams = new URLSearchParams({
-      'pagination[page]': page.toString(),
-      'pagination[pageSize]': pageSize.toString(),
-      'populate': '*',
-      'sort[0]': 'createdAt:desc',
-    });
+    const queryParams = new URLSearchParams();
+    
+    // Add pagination
+    queryParams.append('pagination[page]', page.toString());
+    queryParams.append('pagination[pageSize]', pageSize.toString());
+    queryParams.append('populate', '*');
+    queryParams.append('sort[0]', 'createdAt:desc');
 
     // Add search filter
     if (searchQuery.trim()) {

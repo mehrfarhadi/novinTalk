@@ -17,10 +17,15 @@ const getImageUrl = (article: Article): string => {
   if (!article.cover) return '/images/placeholder.jpg';
   
   const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+  
+  // If it's already a full URL, return it
   if (article.cover.url.startsWith('http')) {
     return article.cover.url;
   }
-  return `${apiUrl}${article.cover.url}`;
+  
+  // If it's a relative URL, construct the full URL
+  const cleanUrl = article.cover.url.startsWith('/') ? article.cover.url.slice(1) : article.cover.url;
+  return `${apiUrl}/${cleanUrl}`;
 };
 
 export function ArticleContent({ article }: ArticleContentProps) {
@@ -99,6 +104,7 @@ export function ArticleContent({ article }: ArticleContentProps) {
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
               priority
+              unoptimized={process.env.NODE_ENV === 'production'}
             />
           </div>
 

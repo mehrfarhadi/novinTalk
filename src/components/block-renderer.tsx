@@ -37,10 +37,14 @@ const getImageUrl = (file: any): string => {
   
   if (!url) return '/images/placeholder.jpg';
   
+  // If it's already a full URL, return it
   if (url.startsWith('http')) {
     return url;
   }
-  return `${apiUrl}${url}`;
+  
+  // If it's a relative URL, construct the full URL
+  const cleanUrl = url.startsWith('/') ? url.slice(1) : url;
+  return `${apiUrl}/${cleanUrl}`;
 };
 
 const getFileData = (file: any) => {
@@ -258,9 +262,9 @@ const SimpleMedia = ({
           fill
           className="object-cover transition-transform duration-700 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 896px"
-          unoptimized
+          unoptimized={process.env.NODE_ENV === 'production'}
           onError={(e) => {
-            console.log('Image failed to load:', item.url);
+            console.error('Image failed to load:', getImageUrl(item.url));
             const target = e.target as HTMLImageElement;
             target.src = '/images/placeholder.jpg';
           }}
@@ -638,13 +642,14 @@ const SimpleSlider = ({ items }: { items: MediaItem[] }) => {
           >
             {items[modalIndex] && (items[modalIndex].type === 'image' ? (
               <Image
-                src={getImageUrl(items[modalIndex].url)}
-                alt={items[modalIndex].alt || `تصویر ${modalIndex + 1}`}
+                src={getImageUrl(items[modalIndex]?.url || '')}
+                alt={items[modalIndex]?.alt || `تصویر ${modalIndex + 1}`}
                 fill
                 className="object-contain"
                 priority
-                unoptimized
+                unoptimized={process.env.NODE_ENV === 'production'}
                 onError={(e) => {
+                  console.error('Modal image failed to load:', getImageUrl(items[modalIndex]?.url || ''));
                   const target = e.target as HTMLImageElement;
                   target.src = '/images/placeholder.jpg';
                 }}
