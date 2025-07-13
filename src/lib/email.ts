@@ -8,24 +8,47 @@ const createTransporter = () => {
     return null;
   }
 
+  // Use Gmail configuration by default if no specific host is set
+  const host = process.env.EMAIL_HOST || 'smtp.gmail.com';
+  const port = parseInt(process.env.EMAIL_PORT || '587');
+  const secure = process.env.EMAIL_SECURE === 'true';
+
   return nodemailer.createTransport({
-    host: process.env.EMAIL_HOST,
-    port: parseInt(process.env.EMAIL_PORT || '587'),
-    secure: process.env.EMAIL_SECURE === 'true', // true for 465, false for other ports
+    host,
+    port,
+    secure, // true for 465, false for other ports
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
     },
     // Add connection timeout and other settings
-    connectionTimeout: 10000, // 10 seconds
-    greetingTimeout: 5000, // 5 seconds
-    socketTimeout: 10000, // 10 seconds
+    connectionTimeout: 15000, // 15 seconds
+    greetingTimeout: 10000, // 10 seconds
+    socketTimeout: 15000, // 15 seconds
     // Ignore TLS certificate errors for development
     tls: {
       rejectUnauthorized: false
     }
   });
 };
+
+// Helper function to get page display name
+function getPageDisplayName(pageName?: string): string {
+  if (!pageName) return 'فرم تماس عمومی';
+  
+  const pageNames: Record<string, string> = {
+    'contact': 'صفحه تماس',
+    'product-price-request': 'درخواست قیمت محصول',
+    'test': 'تست سیستم',
+    'home': 'صفحه اصلی',
+    'products': 'صفحه محصولات',
+    'articles': 'صفحه مقالات',
+    'about': 'درباره ما',
+    'services': 'خدمات',
+  };
+  
+  return pageNames[pageName] || pageName;
+}
 
 // Send contact form notification to admin
 export async function sendContactFormNotification(contactData: {
@@ -226,21 +249,27 @@ ${contactData.message ? `پیام:\n${contactData.message}` : ''}
 
   } catch (error) {
     console.error('Error sending contact form notification:', error);
-    return { success: false, error: error };
+    
+    // Provide more specific error messages
+    let errorMessage = 'Unknown email error';
+    if (error instanceof Error) {
+      if (error.message.includes('ECONNREFUSED')) {
+        errorMessage = 'SMTP connection refused - check host and port';
+      } else if (error.message.includes('EAUTH')) {
+        errorMessage = 'SMTP authentication failed - check username and password';
+      } else if (error.message.includes('ETIMEDOUT')) {
+        errorMessage = 'SMTP connection timeout - check network and firewall';
+      } else if (error.message.includes('socket disconnected')) {
+        errorMessage = 'SMTP connection lost - check server configuration';
+      } else if (error.message.includes('SPF') || error.message.includes('550-5.7.26')) {
+        errorMessage = 'SPF authentication failed - domain not authorized to send from this IP. Use Gmail instead.';
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
+    return { success: false, error: errorMessage };
   }
-}
-
-// Helper function to get display name for page
-function getPageDisplayName(pageName?: string): string {
-  const pageNames: Record<string, string> = {
-    'contact': 'صفحه تماس با ما',
-    'product-price-request': 'درخواست قیمت محصول',
-    'home': 'صفحه اصلی',
-    'about': 'درباره ما',
-    'products': 'صفحه محصولات',
-  };
-  
-  return pageNames[pageName || ''] || pageName || 'نامشخص';
 }
 
 // Test email configuration
@@ -256,7 +285,25 @@ export async function testEmailConfiguration() {
     return { success: true, message: 'Email configuration is valid' };
   } catch (error) {
     console.error('Email configuration test failed:', error);
-    return { success: false, error: error };
+    
+    let errorMessage = 'Unknown email error';
+    if (error instanceof Error) {
+      if (error.message.includes('ECONNREFUSED')) {
+        errorMessage = 'SMTP connection refused - check host and port';
+      } else if (error.message.includes('EAUTH')) {
+        errorMessage = 'SMTP authentication failed - check username and password';
+      } else if (error.message.includes('ETIMEDOUT')) {
+        errorMessage = 'SMTP connection timeout - check network and firewall';
+      } else if (error.message.includes('socket disconnected')) {
+        errorMessage = 'SMTP connection lost - check server configuration';
+      } else if (error.message.includes('SPF') || error.message.includes('550-5.7.26')) {
+        errorMessage = 'SPF authentication failed - domain not authorized to send from this IP. Use Gmail instead.';
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
+    return { success: false, error: errorMessage };
   }
 }
 
@@ -290,6 +337,24 @@ export async function sendSimpleTestEmail(toEmail: string) {
 
   } catch (error) {
     console.error('Error sending simple test email:', error);
-    return { success: false, error: error };
+    
+    let errorMessage = 'Unknown email error';
+    if (error instanceof Error) {
+      if (error.message.includes('ECONNREFUSED')) {
+        errorMessage = 'SMTP connection refused - check host and port';
+      } else if (error.message.includes('EAUTH')) {
+        errorMessage = 'SMTP authentication failed - check username and password';
+      } else if (error.message.includes('ETIMEDOUT')) {
+        errorMessage = 'SMTP connection timeout - check network and firewall';
+      } else if (error.message.includes('socket disconnected')) {
+        errorMessage = 'SMTP connection lost - check server configuration';
+      } else if (error.message.includes('SPF') || error.message.includes('550-5.7.26')) {
+        errorMessage = 'SPF authentication failed - domain not authorized to send from this IP. Use Gmail instead.';
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
+    return { success: false, error: errorMessage };
   }
 } 

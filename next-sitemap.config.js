@@ -1,11 +1,22 @@
-module.exports = {
-  siteUrl: process.env.NEXT_PUBLIC_URL || 'https://dglaser.ir',
+const siteUrl = process.env.NEXT_PUBLIC_URL || 'https://dglaser.ir';
+
+const config = {
+  siteUrl,
   generateRobotsTxt: true,
-  changefreq: 'weekly',
-  priority: 0.7,
-  sitemapSize: 7000,
-  exclude: ['/admin/*', '/dashboard/*'],
   robotsTxtOptions: {
-    additionalSitemaps: [],
+    policies: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/dashboard/', '/api/', '/admin/'],
+      },
+    ],
+    additionalSitemaps: [
+      `${siteUrl}/sitemap.xml`,
+    ],
   },
-}; 
+  exclude: ['/dashboard/*', '/api/*', '/admin/*'],
+  generateIndexSitemap: false,
+};
+
+export default config; 

@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -77,19 +76,14 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="flex items-center justify-center gap-2 mt-8"
-    >
+    <div className="flex items-center justify-center gap-2 mt-8 transition-all duration-300">
       {/* Previous Button */}
       <Button
         variant="outline"
         size="sm"
         onClick={handlePrevious}
         disabled={currentPage === 1}
-        className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
       >
         <ChevronRight className="w-4 h-4" />
         قبلی
@@ -98,11 +92,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
       {/* Page Numbers */}
       <div className="flex items-center gap-1">
         {pageNumbers.map((page, index) => (
-          <motion.div
-            key={`${page}-${index}`}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
+          <div key={`${page}-${index}`} className="transition-transform duration-200 hover:scale-105 active:scale-95">
             {page === '...' ? (
               <div className="flex items-center justify-center w-10 h-10 text-gray-400 dark:text-gray-500">
                 <MoreHorizontal className="w-4 h-4" />
@@ -112,7 +102,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
                 variant={currentPage === page ? "default" : "outline"}
                 size="sm"
                 onClick={() => handlePageClick(page)}
-                className={`w-10 h-10 p-0 ${
+                className={`w-10 h-10 p-0 transition-all duration-200 ${
                   currentPage === page
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                     : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
@@ -121,7 +111,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
                 {page}
               </Button>
             )}
-          </motion.div>
+          </div>
         ))}
       </div>
 
@@ -131,11 +121,11 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
         size="sm"
         onClick={handleNext}
         disabled={currentPage === totalPages}
-        className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
       >
         بعدی
         <ChevronLeft className="w-4 h-4" />
       </Button>
-    </motion.div>
+    </div>
   );
 } 
