@@ -154,9 +154,14 @@ const parseDecimalPrice = (decimalObj: any): number | null => {
     
     // Handle other object formats
     if (decimalObj.toString && typeof decimalObj.toString === 'function') {
-      const strValue = decimalObj.toString();
-      const numPrice = parseFloat(strValue);
-      return isNaN(numPrice) ? null : numPrice;
+      try {
+        const strValue = decimalObj.toString();
+        const numPrice = parseFloat(strValue);
+        return isNaN(numPrice) ? null : numPrice;
+      } catch (error) {
+        console.error('Error parsing decimal toString:', error, decimalObj);
+        return null;
+      }
     }
   }
   
@@ -220,9 +225,11 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
   };
 
   const getPowerRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
     const powers = models
       .map(model => model.powerWatt)
-      .filter(power => power !== null && power !== undefined) as number[];
+      .filter(power => power !== null && power !== undefined && isFinite(power)) as number[];
     
     if (powers.length === 0) return null;
     
@@ -236,13 +243,19 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
   };
 
   const getPriceRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
     const prices: number[] = [];
     
     models.forEach(model => {
       if (model.price) {
-        const price = parseDecimalPrice(model.price);
-        if (price && price > 0) {
-          prices.push(price);
+        try {
+          const price = parseDecimalPrice(model.price);
+          if (price && price > 0 && isFinite(price)) {
+            prices.push(price);
+          }
+        } catch (error) {
+          console.error('Error parsing price for model:', model.id, error);
         }
       }
     });

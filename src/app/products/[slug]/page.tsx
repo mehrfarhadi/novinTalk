@@ -285,17 +285,29 @@ export default function ProductDetailPage() {
   };
 
   const getPriceRange = (models: DeviceModel[]) => {
-    if (models.length === 0) return null;
+    if (!models || models.length === 0) return null;
     
-    const prices = models.map(model => model.price ? parseFloat(model.price) : null).filter(price => price !== null) as number[];
+    const prices = models.map(model => {
+      if (model.price) {
+        try {
+          const price = parseFloat(model.price);
+          return isNaN(price) || !isFinite(price) ? null : price;
+        } catch (error) {
+          console.error('Error parsing price for model:', model.id, error);
+          return null;
+        }
+      }
+      return null;
+    }).filter(price => price !== null) as number[];
+    
     if (prices.length === 0) return null;
-    
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
     
     const formatPrice = (price: number) => {
       return new Intl.NumberFormat('fa-IR').format(price) + ' تومان';
     };
+    
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
     
     if (min === max) {
       return formatPrice(min);
@@ -304,9 +316,9 @@ export default function ProductDetailPage() {
   };
 
   const getPowerRange = (models: DeviceModel[]) => {
-    if (models.length === 0) return null;
+    if (!models || models.length === 0) return null;
     
-    const powers = models.map(model => model.powerWatt).filter(power => power !== null) as number[];
+    const powers = models.map(model => model.powerWatt).filter(power => power !== null && isFinite(power)) as number[];
     if (powers.length === 0) return null;
     
     const min = Math.min(...powers);
@@ -319,6 +331,8 @@ export default function ProductDetailPage() {
   };
 
   const getTemperatureRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
     const temps = models
       .filter(model => model.workTemperatureMin !== null && model.workTemperatureMax !== null)
       .flatMap(model => [model.workTemperatureMin!, model.workTemperatureMax!]);
@@ -332,6 +346,8 @@ export default function ProductDetailPage() {
   };
 
   const getHumidityRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
     const humidities = models
       .filter(model => model.humidityMin !== null && model.humidityMax !== null)
       .flatMap(model => [model.humidityMin!, model.humidityMax!]);
@@ -345,8 +361,10 @@ export default function ProductDetailPage() {
   };
 
   const getPerformanceRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
     const speeds = models
-      .filter(model => model.performance?.maxSpeedMeterPerMin !== null)
+      .filter(model => model.performance && model.performance.maxSpeedMeterPerMin !== null)
       .map(model => model.performance!.maxSpeedMeterPerMin!);
     
     if (speeds.length === 0) return null;

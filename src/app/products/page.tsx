@@ -609,9 +609,9 @@ function ProductsPageContent() {
   };
 
   const getPowerRange = (models: DeviceModel[]) => {
-    if (models.length === 0) return null;
+    if (!models || models.length === 0) return null;
     
-    const powers = models.map(model => model.powerWatt).filter(power => power !== null) as number[];
+    const powers = models.map(model => model.powerWatt).filter(power => power !== null && isFinite(power)) as number[];
     if (powers.length === 0) return null;
     
     const min = Math.min(...powers);
@@ -624,17 +624,29 @@ function ProductsPageContent() {
   };
 
   const getPriceRange = (models: DeviceModel[]) => {
-    if (models.length === 0) return null;
+    if (!models || models.length === 0) return null;
     
-    const prices = models.map(model => model.price ? parseFloat(model.price) : null).filter(price => price !== null) as number[];
+    const prices = models.map(model => {
+      if (model.price) {
+        try {
+          const price = parseFloat(model.price);
+          return isNaN(price) || !isFinite(price) ? null : price;
+        } catch (error) {
+          console.error('Error parsing price for model:', model.id, error);
+          return null;
+        }
+      }
+      return null;
+    }).filter(price => price !== null) as number[];
+    
     if (prices.length === 0) return null;
-    
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
     
     const formatPrice = (price: number) => {
       return new Intl.NumberFormat('fa-IR').format(price) + ' تومان';
     };
+    
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
     
     if (min === max) {
       return formatPrice(min);
