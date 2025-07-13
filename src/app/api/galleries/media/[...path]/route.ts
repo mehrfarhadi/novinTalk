@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { readFile } from 'fs/promises';
+import { join } from 'path';
+import { existsSync } from 'fs';
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { path: string[] } }
+) {
+  try {
+    // Construct the file path for gallery media
+    const filePath = join(process.cwd(), 'public', 'uploads', 'galleries', ...params.path);
+    
+    if (!existsSync(filePath)) {
+      return NextResponse.json(
+        { error: 'فایل یافت نشد' },
+        { status: 404 }
+      );
+    }
+
+    const fileBuffer = await readFile(filePath);
+    
+    // Determine content type based on file extension
+    const extension = params.path[params.path.length - 1].split('.').pop()?.toLowerCase();
+    let contentType = 'application/octet-stream';
+    
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        contentType = 'image/jpeg';
+        break;
+      case 'png':
+        contentType = 'image/png';
+        break;
+      case 'gif':
+        contentType = 'image/gif';
+        break;
+      case 'webp':
+        contentType = 'image/webp';
+        break;
+      case 'svg':
+        contentType = 'image/svg+xml';
+        break;
+      case 'mp4':
+        contentType = 'video/mp4';
+        break;
+      case 'webm':
+        contentType = 'video/webm';
+        break;
+      case 'ogg':
+        contentType = 'video/ogg';
+        break;
+    }
+
+    return new NextResponse(fileBuffer, {
+      headers: {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      },
+    });
+  } catch (error) {
+    console.error('Error serving gallery media file:', error);
+    return NextResponse.json(
+      { error: 'خطا در سرو فایل' },
+      { status: 500 }
+    );
+  }
+} 

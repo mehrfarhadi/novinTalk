@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchArticleWithBlocks, extractSEOFromBlocks } from '@/lib/api/articles';
 import { ArticleContent } from './components/article-content-server';
+import { NextSeo, ArticleJsonLd } from 'next-seo';
 
 interface ArticlePageProps {
   params: {
@@ -70,7 +71,39 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       notFound();
     }
 
-    return <ArticleContent article={article} />;
+    const siteUrl = process.env.NEXT_PUBLIC_URL || 'https://dglaser.ir';
+    return (
+      <>
+        <NextSeo
+          title={article.title}
+          description={article.description}
+          canonical={`${siteUrl}/articles/${article.slug}`}
+          openGraph={{
+            url: `${siteUrl}/articles/${article.slug}`,
+            title: article.title,
+            description: article.description,
+            images: [
+              {
+                url: article.cover?.url?.startsWith('http') ? article.cover.url : `${siteUrl}${article.cover?.url}`,
+                width: 1200,
+                height: 630,
+                alt: article.title,
+              },
+            ],
+            site_name: 'دیجی لیزر',
+          }}
+        />
+        <ArticleJsonLd
+          url={`${siteUrl}/articles/${article.slug}`}
+          title={article.title}
+          images={article.cover?.url ? [article.cover.url.startsWith('http') ? article.cover.url : `${siteUrl}${article.cover.url}`] : []}
+          datePublished={article.publishedAt}
+          authorName={article.author?.name || 'دیجی لیزر'}
+          description={article.description}
+        />
+        <ArticleContent article={article} />
+      </>
+    );
   } catch (error) {
     console.error('Error loading article:', error);
     notFound();

@@ -45,6 +45,19 @@ const config = {
     },
     outputFileTracingRoot: process.cwd(),
   },
+  // Ensure static files are served properly
+  async rewrites() {
+    return [
+      {
+        source: '/uploads/galleries/:path*',
+        destination: '/api/galleries/media/:path*',
+      },
+      {
+        source: '/uploads/:path*',
+        destination: '/api/uploads/:path*',
+      },
+    ];
+  },
 };
 
 module.exports = config;

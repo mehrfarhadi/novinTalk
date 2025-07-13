@@ -5,9 +5,11 @@ import { Providers } from "./providers";
 import { ConditionalHeader } from "@/components/conditional-header";
 import { ConditionalFooter } from "@/components/conditional-footer";
 import { VerticalLaserLoader } from "@/components/vertical-laser-loader";
+import { DefaultSeo } from 'next-seo';
+import SEO from '../../next-seo.config';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_URL || ''),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_URL || 'http://localhost:3000'),
   title: {
     default: "دیجی لیزر | فروشگاه تخصصی دستگاه های لیزر",
     template: "%s | دیجی لیزر"
@@ -53,7 +55,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fa_IR',
-    url: process.env.NEXT_PUBLIC_URL,
+    url: process.env.NEXT_PUBLIC_URL || 'http://localhost:3000',
     siteName: 'دیجی لیزر',
     title: 'دیجی لیزر | فروش دستگاه های لیزر و تجهیزات صنعتی',
     description: 'مرجع تخصصی فروش دستگاه های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی با بهترین قیمت و کیفیت',
@@ -77,7 +79,7 @@ export const metadata: Metadata = {
     yandex: 'yandex-verification-code', // Replace with actual verification code  
   },
   alternates: {
-    canonical: process.env.NEXT_PUBLIC_URL,
+    canonical: process.env.NEXT_PUBLIC_URL || 'http://localhost:3000',
   },
   icons: {
     icon: [
@@ -101,6 +103,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const baseUrl = process.env.NEXT_PUBLIC_URL || 'http://localhost:3000';
+  
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
@@ -119,8 +123,8 @@ export default function RootLayout({
               "@type": "Organization",
               "name": "شرکت دیجی لیزر",
               "alternateName": "دیجی لیزر",
-              "url": process.env.NEXT_PUBLIC_URL,
-              "logo": `${process.env.NEXT_PUBLIC_URL}/logo.png`,
+              "url": baseUrl,
+              "logo": `${baseUrl}/logo.png`,
               "contactPoint": {
                 "@type": "ContactPoint",
                 "telephone": "+98-21-12345678",
@@ -146,6 +150,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
+        <DefaultSeo {...SEO} />
         <Providers>
           <VerticalLaserLoader />
           <ConditionalHeader />
