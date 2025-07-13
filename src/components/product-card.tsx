@@ -164,7 +164,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
 
   const getDeviceImage = (device: Device) => {
     if (device.deviceGallery && device.deviceGallery.length > 0) {
-      return processImageUrl(device.deviceGallery[0]?.imageAddress);
+      return processImageUrl(device.deviceGallery[0]?.imageAddress || null);
     }
     return processImageUrl(device.image) || '/placeholder-device.jpg';
   };
