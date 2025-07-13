@@ -18,33 +18,23 @@ interface MediaItem {
   mime?: string;
 }
 
-const getImageUrl = (file: any): string => {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+const getImageUrl = (url: string): string => {
+  if (!url) return '/placeholder-device.svg';
   
-  if (!file) return '/images/placeholder.jpg';
-  
-  // Handle different possible structures
-  let url = '';
-  if (typeof file === 'string') {
-    url = file;
-  } else if (file.url) {
-    url = file.url;
-  } else if (file.data?.attributes?.url) {
-    url = file.data.attributes.url;
-  } else if (file.attributes?.url) {
-    url = file.attributes.url;
-  }
-  
-  if (!url) return '/images/placeholder.jpg';
-  
-  // If it's already a full URL, return it
+  // If it's already a full URL, return as is
   if (url.startsWith('http')) {
     return url;
   }
   
-  // If it's a relative URL, construct the full URL
-  const cleanUrl = url.startsWith('/') ? url.slice(1) : url;
-  return `${apiUrl}/${cleanUrl}`;
+  // If it's a local upload path (starts with /uploads/), return as is
+  if (url.startsWith('/uploads/')) {
+    return url;
+  }
+  
+  // If it's a relative URL that doesn't start with /uploads/, 
+  // it might be from Strapi, so prepend the API URL
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+  return `${apiUrl}${url}`;
 };
 
 const getFileData = (file: any) => {

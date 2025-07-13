@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { 
   Search, 
   Filter, 
@@ -205,6 +205,7 @@ function useDebounce(value: string, delay: number) {
 function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
   
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -227,6 +228,248 @@ function ProductsPageContent() {
   });
 
   const debouncedSearchTerm = useDebounce(filters.search, 500);
+
+  // Helper function to process image URLs
+  const processImageUrl = (url: string | null): string => {
+    if (!url) return '/placeholder-device.svg';
+    
+    // If it's already a full URL, return as is
+    if (url.startsWith('http')) {
+      return url;
+    }
+    
+    // If it's a local upload path (starts with /uploads/), return as is
+    if (url.startsWith('/uploads/')) {
+      return url;
+    }
+    
+    // If it's a relative URL that doesn't start with /uploads/, 
+    // it might be from Strapi, so prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${url}`;
+  };
+
+  const getDeviceImage = (device: Device) => {
+    // First check if device has a gallery with images
+    if (device?.deviceGallery && device.deviceGallery.length > 0) {
+      return processImageUrl(device.deviceGallery[0]?.imageAddress || null);
+    }
+    
+    // Then check the main image
+    if (device?.image) {
+      return processImageUrl(device.image);
+    }
+    
+    return '/placeholder-device.svg';
+  };
+
+  // Get all images for a device
+  const getDeviceImages = (device: Device) => {
+    const images: string[] = [];
+    
+    // Add main image first if exists
+    if (device?.image) {
+      images.push(processImageUrl(device.image));
+    }
+    
+    // Add gallery images from deviceGallery
+    if (device?.deviceGallery && device.deviceGallery.length > 0) {
+      device.deviceGallery.forEach((galleryItem: any) => {
+        if (galleryItem.imageAddress && !images.includes(processImageUrl(galleryItem.imageAddress))) {
+          images.push(processImageUrl(galleryItem.imageAddress));
+        }
+      });
+    }
+    
+    // Add placeholder if no images
+    if (images.length === 0) {
+      images.push('/placeholder-device.svg');
+    }
+    
+    return images;
+  };
+
+  // Get current image for a device
+  const getCurrentDeviceImage = (device: Device): string => {
+    const images = getDeviceImages(device);
+    const currentIndex = deviceImageIndexes[device.id] || 0;
+    return images[currentIndex] || '/placeholder-device.svg';
+  };
+
+  // Handle image click to cycle through images
+  const handleImageClick = (device: Device) => {
+    const images = getDeviceImages(device);
+    if (images.length <= 1) return;
+    
+    const currentIndex = deviceImageIndexes[device.id] || 0;
+    const nextIndex = (currentIndex + 1) % images.length;
+    
+    setDeviceImageIndexes(prev => ({
+      ...prev,
+      [device.id]: nextIndex
+    }));
+  };
+
+  // Swipe Gallery Component
+  const SwipeGallery = ({ device }: { device: Device }) => {
+    const images = getDeviceImages(device);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [startX, setStartX] = useState(0);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+      setStartX(e.touches[0]?.clientX || 0);
+      setIsDragging(true);
+    };
+
+    const handleTouchMove = (e: React.TouchEvent) => {
+      if (!isDragging) return;
+      // Prevent default scrolling behavior
+      e.preventDefault();
+    };
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+      if (!isDragging) return;
+      setIsDragging(false);
+      
+      const endX = e.changedTouches[0]?.clientX || 0;
+      const diffX = startX - endX;
+      
+      // Minimum swipe distance threshold
+      if (Math.abs(diffX) > 50) {
+        if (diffX > 0 && currentIndex < images.length - 1) {
+          // Swipe left - next image
+          setCurrentIndex(currentIndex + 1);
+        } else if (diffX < 0 && currentIndex > 0) {
+          // Swipe right - previous image
+          setCurrentIndex(currentIndex - 1);
+        }
+      }
+    };
+
+    const handleMouseDown = (e: React.MouseEvent) => {
+      e.preventDefault();
+      setStartX(e.clientX);
+      setIsDragging(true);
+    };
+
+    const handleMouseMove = (e: React.MouseEvent) => {
+      if (!isDragging) return;
+      e.preventDefault();
+    };
+
+    const handleMouseUp = (e: React.MouseEvent) => {
+      if (!isDragging) return;
+      setIsDragging(false);
+      
+      const endX = e.clientX;
+      const diffX = startX - endX;
+      
+      if (Math.abs(diffX) > 50) {
+        if (diffX > 0 && currentIndex < images.length - 1) {
+          setCurrentIndex(currentIndex + 1);
+        } else if (diffX < 0 && currentIndex > 0) {
+          setCurrentIndex(currentIndex - 1);
+        }
+      }
+    };
+
+    const handleMouseLeave = () => {
+      setIsDragging(false);
+    };
+
+    const goToNext = () => {
+      if (currentIndex < images.length - 1) {
+        setCurrentIndex(currentIndex + 1);
+      }
+    };
+
+    const goToPrevious = () => {
+      if (currentIndex > 0) {
+        setCurrentIndex(currentIndex - 1);
+      }
+    };
+
+    const goToSlide = (index: number) => {
+      setCurrentIndex(index);
+    };
+
+    return (
+      <div className="relative aspect-square overflow-hidden bg-muted group">
+        <div 
+          className="flex transition-transform duration-300 ease-out h-full select-none"
+          style={{ 
+            transform: `translateX(-${currentIndex * 100}%)`,
+            cursor: isDragging ? 'grabbing' : 'grab'
+          }}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseLeave}
+          onDragStart={(e) => e.preventDefault()} // Prevent image drag
+        >
+          {images.map((image, index) => (
+            <div key={index} className="w-full h-full flex-shrink-0">
+              <Image
+                src={image}
+                alt={`${device.name} - تصویر ${index + 1}`}
+                width={300}
+                height={300}
+                className="h-full w-full object-cover pointer-events-none"
+                draggable={false}
+              />
+            </div>
+          ))}
+        </div>
+        
+        {images.length > 1 && (
+          <>
+            {/* Navigation dots */}
+            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1 space-x-reverse bg-black/30 rounded-full px-2 py-1">
+              {images.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => goToSlide(index)}
+                  className={`w-2 h-2 rounded-full transition-colors ${
+                    index === currentIndex ? 'bg-white' : 'bg-white/50'
+                  }`}
+                  aria-label={`برو به تصویر ${index + 1}`}
+                />
+              ))}
+            </div>
+            
+            {/* Navigation arrows */}
+            <div className="absolute inset-0 flex items-center justify-between p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <button
+                onClick={goToPrevious}
+                disabled={currentIndex === 0}
+                className="bg-black/50 text-white p-2 rounded-full disabled:opacity-30 hover:bg-black/70 transition-colors pointer-events-auto"
+                aria-label="تصویر قبلی"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                onClick={goToNext}
+                disabled={currentIndex === images.length - 1}
+                className="bg-black/50 text-white p-2 rounded-full disabled:opacity-30 hover:bg-black/70 transition-colors pointer-events-auto"
+                aria-label="تصویر بعدی"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Image counter */}
+            <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+              {currentIndex + 1} / {images.length}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
 
   useEffect(() => {
     const searchQuery = searchParams.get('search');
@@ -363,30 +606,6 @@ function ProductsPageContent() {
     if (filters.inStock) count++;
     if (filters.hasDiscount) count++;
     return count;
-  };
-
-  const getDeviceImage = (device: Device) => {
-    // Helper function to process image URLs
-    const processImageUrl = (url: string | null): string => {
-      if (!url) return '/placeholder-device.svg';
-      
-      // If it's already a full URL, return as is
-      if (url.startsWith('http')) {
-        return url;
-      }
-      
-      // If it's a relative URL, prepend the API URL
-      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
-      return `${apiUrl}${url}`;
-    };
-
-    if (device.deviceGallery?.[0]?.imageAddress) {
-      return processImageUrl(device.deviceGallery[0].imageAddress);
-    }
-    if (device.image) {
-      return processImageUrl(device.image);
-    }
-    return '/placeholder-device.svg';
   };
 
   const getPowerRange = (models: DeviceModel[]) => {
@@ -711,217 +930,6 @@ function ProductsPageContent() {
 
   // State for image cycling
   const [deviceImageIndexes, setDeviceImageIndexes] = useState<Record<number, number>>({});
-
-  // Get all images for a device
-  const getDeviceImages = (device: Device) => {
-    // Helper function to process image URLs
-    const processImageUrl = (url: string | null): string => {
-      if (!url) return '/placeholder-device.svg';
-      
-      // If it's already a full URL, return as is
-      if (url.startsWith('http')) {
-        return url;
-      }
-      
-      // If it's a relative URL, prepend the API URL
-      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
-      return `${apiUrl}${url}`;
-    };
-
-    const images: string[] = [];
-    if (device.deviceGallery && device.deviceGallery.length > 0) {
-      images.push(...device.deviceGallery.map(img => processImageUrl(img.imageAddress)));
-    }
-    if (device.image && !images.includes(processImageUrl(device.image))) {
-      images.push(processImageUrl(device.image));
-    }
-    if (images.length === 0) {
-      images.push('/placeholder-device.svg');
-    }
-    return images;
-  };
-
-  // Get current image for a device
-  const getCurrentDeviceImage = (device: Device): string => {
-    const images = getDeviceImages(device);
-    const currentIndex = deviceImageIndexes[device.id] || 0;
-    return images[currentIndex] || '/placeholder-device.svg';
-  };
-
-  // Handle image click to cycle through images
-  const handleImageClick = (device: Device) => {
-    const images = getDeviceImages(device);
-    if (images.length <= 1) return;
-    
-    const currentIndex = deviceImageIndexes[device.id] || 0;
-    const nextIndex = (currentIndex + 1) % images.length;
-    
-    setDeviceImageIndexes(prev => ({
-      ...prev,
-      [device.id]: nextIndex
-    }));
-  };
-
-  // Swipe Gallery Component
-  const SwipeGallery = ({ device }: { device: Device }) => {
-    const images = getDeviceImages(device);
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [startX, setStartX] = useState(0);
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleTouchStart = (e: React.TouchEvent) => {
-      setStartX(e.touches[0]?.clientX || 0);
-      setIsDragging(true);
-    };
-
-    const handleTouchMove = (e: React.TouchEvent) => {
-      if (!isDragging) return;
-      // Prevent default scrolling behavior
-      e.preventDefault();
-    };
-
-    const handleTouchEnd = (e: React.TouchEvent) => {
-      if (!isDragging) return;
-      setIsDragging(false);
-      
-      const endX = e.changedTouches[0]?.clientX || 0;
-      const diffX = startX - endX;
-      
-      // Minimum swipe distance threshold
-      if (Math.abs(diffX) > 50) {
-        if (diffX > 0 && currentIndex < images.length - 1) {
-          // Swipe left - next image
-          setCurrentIndex(currentIndex + 1);
-        } else if (diffX < 0 && currentIndex > 0) {
-          // Swipe right - previous image
-          setCurrentIndex(currentIndex - 1);
-        }
-      }
-    };
-
-    const handleMouseDown = (e: React.MouseEvent) => {
-      e.preventDefault();
-      setStartX(e.clientX);
-      setIsDragging(true);
-    };
-
-    const handleMouseMove = (e: React.MouseEvent) => {
-      if (!isDragging) return;
-      e.preventDefault();
-    };
-
-    const handleMouseUp = (e: React.MouseEvent) => {
-      if (!isDragging) return;
-      setIsDragging(false);
-      
-      const endX = e.clientX;
-      const diffX = startX - endX;
-      
-      if (Math.abs(diffX) > 50) {
-        if (diffX > 0 && currentIndex < images.length - 1) {
-          setCurrentIndex(currentIndex + 1);
-        } else if (diffX < 0 && currentIndex > 0) {
-          setCurrentIndex(currentIndex - 1);
-        }
-      }
-    };
-
-    const handleMouseLeave = () => {
-      setIsDragging(false);
-    };
-
-    const goToNext = () => {
-      if (currentIndex < images.length - 1) {
-        setCurrentIndex(currentIndex + 1);
-      }
-    };
-
-    const goToPrevious = () => {
-      if (currentIndex > 0) {
-        setCurrentIndex(currentIndex - 1);
-      }
-    };
-
-    const goToSlide = (index: number) => {
-      setCurrentIndex(index);
-    };
-
-    return (
-      <div className="relative aspect-square overflow-hidden bg-muted group">
-        <div 
-          className="flex transition-transform duration-300 ease-out h-full select-none"
-          style={{ 
-            transform: `translateX(-${currentIndex * 100}%)`,
-            cursor: isDragging ? 'grabbing' : 'grab'
-          }}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseLeave}
-          onDragStart={(e) => e.preventDefault()} // Prevent image drag
-        >
-          {images.map((image, index) => (
-            <div key={index} className="w-full h-full flex-shrink-0">
-              <Image
-                src={image}
-                alt={`${device.name} - تصویر ${index + 1}`}
-                width={300}
-                height={300}
-                className="h-full w-full object-cover pointer-events-none"
-                draggable={false}
-              />
-            </div>
-          ))}
-        </div>
-        
-        {images.length > 1 && (
-          <>
-            {/* Navigation dots */}
-            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1 space-x-reverse bg-black/30 rounded-full px-2 py-1">
-              {images.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => goToSlide(index)}
-                  className={`w-2 h-2 rounded-full transition-colors ${
-                    index === currentIndex ? 'bg-white' : 'bg-white/50'
-                  }`}
-                  aria-label={`برو به تصویر ${index + 1}`}
-                />
-              ))}
-            </div>
-            
-            {/* Navigation arrows */}
-            <div className="absolute inset-0 flex items-center justify-between p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-              <button
-                onClick={goToPrevious}
-                disabled={currentIndex === 0}
-                className="bg-black/50 text-white p-2 rounded-full disabled:opacity-30 hover:bg-black/70 transition-colors pointer-events-auto"
-                aria-label="تصویر قبلی"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                onClick={goToNext}
-                disabled={currentIndex === images.length - 1}
-                className="bg-black/50 text-white p-2 rounded-full disabled:opacity-30 hover:bg-black/70 transition-colors pointer-events-auto"
-                aria-label="تصویر بعدی"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Image counter */}
-            <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-              {currentIndex + 1} / {images.length}
-            </div>
-          </>
-        )}
-      </div>
-    );
-  };
 
   if (loading && (!devices || devices.length === 0)) {
     return (

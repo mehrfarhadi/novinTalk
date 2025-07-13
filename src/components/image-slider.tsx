@@ -62,8 +62,22 @@ export function ImageSlider({ images, className }: ImageSliderProps) {
   }, [emblaApi, isAutoPlaying, images.length]);
 
   const getImageUrl = (imageUrl: string) => {
-    if (imageUrl.startsWith('http')) return imageUrl;
-    return `${process.env.NEXT_PUBLIC_STRAPI_API_URL || 'http://localhost:1337'}${imageUrl}`;
+    if (!imageUrl) return '/placeholder-device.svg';
+    
+    // If it's already a full URL, return as is
+    if (imageUrl.startsWith('http')) {
+      return imageUrl;
+    }
+    
+    // If it's a local upload path (starts with /uploads/), return as is
+    if (imageUrl.startsWith('/uploads/')) {
+      return imageUrl;
+    }
+    
+    // If it's a relative URL that doesn't start with /uploads/, 
+    // it might be from Strapi, so prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${imageUrl}`;
   };
 
   const downloadImage = (imageUrl: string, alt: string) => {

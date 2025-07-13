@@ -43,19 +43,8 @@ const nextConfig = {
         hostname: 'strapi.io',
         pathname: '/**',
       },
-      // Allow all domains for production
-      {
-        protocol: 'http',
-        hostname: '**',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '**',
-        pathname: '/**',
-      },
     ],
-    unoptimized: process.env.NODE_ENV === 'development',
+    unoptimized: true, // Disable image optimization to serve static files directly
   },
   // Configure static file serving
   experimental: {

@@ -19,27 +19,49 @@ interface ProductGallerySliderProps {
 }
 
 const getImageUrl = (file: any): string => {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+  if (!file) return '/placeholder-device.svg';
   
-  if (!file) return '/images/placeholder.jpg';
+  // If it's already a full URL, return as is
+  if (typeof file === 'string') {
+    if (file.startsWith('http')) {
+      return file;
+    }
+    if (file.startsWith('/uploads/')) {
+      return file;
+    }
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${file}`;
+  }
   
   // Handle different possible structures
   let url = '';
-  if (typeof file === 'string') {
-    url = file;
-  } else if (file.url) {
+  if (file.url) {
     url = file.url;
   } else if (file.data?.attributes?.url) {
     url = file.data.attributes.url;
   } else if (file.attributes?.url) {
     url = file.attributes.url;
+  } else if (file.imageAddress) {
+    url = file.imageAddress;
+  } else if (file.mediaUrl) {
+    url = file.mediaUrl;
   }
   
-  if (!url) return '/images/placeholder.jpg';
+  if (!url) return '/placeholder-device.svg';
   
+  // If it's already a full URL, return as is
   if (url.startsWith('http')) {
     return url;
   }
+  
+  // If it's a local upload path (starts with /uploads/), return as is
+  if (url.startsWith('/uploads/')) {
+    return url;
+  }
+  
+  // If it's a relative URL that doesn't start with /uploads/, 
+  // it might be from Strapi, so prepend the API URL
+  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
   return `${apiUrl}${url}`;
 };
 

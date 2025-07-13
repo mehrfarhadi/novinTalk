@@ -168,22 +168,31 @@ export default function ProductDetailPage() {
   const [showPriceRequestModal, setShowPriceRequestModal] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const getImages = (): string[] => {
-    const images: string[] = [];
+  // Helper function to process image URLs
+  const processImageUrl = (url: string | null): string => {
+    if (!url) return '/placeholder-device.svg';
     
-    // Helper function to process image URLs
-    const processImageUrl = (url: string | null): string => {
-      if (!url) return '/placeholder-device.svg';
-      
-      // If it's already a full URL, return as is
-      if (url.startsWith('http')) {
-        return url;
-      }
-      
-      // If it's a relative URL, prepend the API URL
-      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
-      return `${apiUrl}${url}`;
-    };
+    // If it's already a full URL, return as is
+    if (url.startsWith('http')) {
+      return url;
+    }
+    
+    // If it's a local upload path (starts with /uploads/), return as is
+    if (url.startsWith('/uploads/')) {
+      return url;
+    }
+    
+    // If it's a relative URL that doesn't start with /uploads/, 
+    // it might be from Strapi, so prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${url}`;
+  };
+
+  // Get all images for the device
+  const getImages = useMemo(() => {
+    if (!device) return ['/placeholder-device.svg'];
+    
+    const images: string[] = [];
     
     // Add main image first if exists
     if (device?.image) {
@@ -193,7 +202,7 @@ export default function ProductDetailPage() {
     // Add gallery images from deviceGallery
     if (device?.deviceGallery && device.deviceGallery.length > 0) {
       device.deviceGallery.forEach((galleryItem) => {
-        if (galleryItem.imageAddress && !images.includes(galleryItem.imageAddress)) {
+        if (galleryItem.imageAddress && !images.includes(processImageUrl(galleryItem.imageAddress))) {
           images.push(processImageUrl(galleryItem.imageAddress));
         }
       });
@@ -202,7 +211,7 @@ export default function ProductDetailPage() {
     // Add gallery images from gallery.media if exists
     if (device?.gallery?.media && device.gallery.media.length > 0) {
       device.gallery.media.forEach((mediaItem) => {
-        if (mediaItem.mediaUrl && !images.includes(mediaItem.mediaUrl)) {
+        if (mediaItem.mediaUrl && !images.includes(processImageUrl(mediaItem.mediaUrl))) {
           images.push(processImageUrl(mediaItem.mediaUrl));
         }
       });
@@ -214,10 +223,10 @@ export default function ProductDetailPage() {
     }
     
     return images;
-  };
+  }, [device]);
 
   // Use useMemo to recalculate images when device changes
-  const images = useMemo(() => getImages(), [device]);
+  const images = useMemo(() => getImages, [getImages]);
 
   useEffect(() => {
     if (!slug) return;

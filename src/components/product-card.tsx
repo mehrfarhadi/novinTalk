@@ -6,7 +6,8 @@ import {
   Zap,
   Settings,
   Eye,
-  ArrowUpDown
+  ArrowUpDown,
+  Tag
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,66 +18,83 @@ import Image from "next/image";
 interface DeviceType {
   id: number;
   name: string;
-  description: string | null;
+  description?: string | null;
+  image?: string | null;
+  parentId?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+  devices?: any[];
+  parent?: DeviceType;
+  children?: DeviceType[];
+  _count?: {
+    devices: number;
+    children: number;
+  };
 }
 
 interface DeviceModel {
   id: number;
+  deviceId?: number;
   modelName: string;
-  powerWatt: number | null;
-  sourceType: string | null;
-  price: string | number | { s: number; e: number; d: number[] } | null;
-  workTemperatureMin: number | null;
-  workTemperatureMax: number | null;
-  materialCapabilities: Array<{
-    material: {
-      id: number;
-      materialName: string;
-    };
-    minThickness: number | null;
-    maxThickness: number | null;
-  }>;
-  performance: {
-    id: number;
-    maxSpeedMeterPerMin: number | null;
-    maxAcceleration: string | null;
-  } | null;
-  applications: Array<{
-    id: number;
-    application: string;
-  }>;
+  powerWatt?: number | null;
+  sourceType?: string | null;
+  price?: string | number | { s: number; e: number; d: number[] } | null;
+  workTemperatureMin?: number | null;
+  workTemperatureMax?: number | null;
+  humidityMin?: number | null;
+  humidityMax?: number | null;
+  laserWavelength?: string | null;
+  coolingType?: string | null;
+  additionalSpecs?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  device?: any;
+  materialCapabilities?: any[];
+  applications?: any[];
+  lensHeads?: any[];
+  coolingSystems?: any[];
+  consumableGases?: any[];
+  performance?: any;
 }
 
 interface Device {
   id: number;
   name: string;
-  slug: string | null;
+  slug?: string | null;
   type: string;
-  description: string | null;
-  weight: number | null;
-  length: number | null;
-  width: number | null;
-  height: number | null;
-  voltage: string | null;
-  image: string | null;
-  deviceType: DeviceType | null;
-  models: DeviceModel[];
-  deviceGallery: {
+  description?: string | null;
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  voltage?: string | null;
+  image?: string | null;
+  categoryId?: number | null;
+  galleryId?: number | null;
+  deviceTypeId?: number | null;
+  isSparepart?: boolean;
+  price?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+  category?: any;
+  gallery?: any;
+  deviceType?: DeviceType | null;
+  models?: DeviceModel[];
+  deviceGallery?: {
     id: number;
     imageAddress: string;
-    altText: string | null;
+    altText?: string | null;
   }[];
-  tags: {
+  tags?: {
     tag: {
       id: number;
       name: string;
     };
   }[];
-  _count: {
+  _count?: {
     models: number;
     deviceGallery: number;
   };
-  isSparepart: boolean;
 }
 
 interface ProductCardProps {
@@ -157,16 +175,15 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
       return url;
     }
     
-    // If it's a relative URL, prepend the API URL
+    // If it's a local upload path (starts with /uploads/), return as is
+    if (url.startsWith('/uploads/')) {
+      return url;
+    }
+    
+    // If it's a relative URL that doesn't start with /uploads/, 
+    // it might be from Strapi, so prepend the API URL
     const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
     return `${apiUrl}${url}`;
-  };
-
-  const getDeviceImage = (device: Device) => {
-    if (device.deviceGallery && device.deviceGallery.length > 0) {
-      return processImageUrl(device.deviceGallery[0]?.imageAddress || null);
-    }
-    return processImageUrl(device.image) || '/placeholder-device.jpg';
   };
 
   const getDeviceImages = (device: Device) => {
@@ -319,48 +336,45 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               )}
 
               <div className="space-y-2 mb-4">
-                {!device.isSparepart && getPowerRange(device.models) && (
+                {!device.isSparepart && getPowerRange(device.models || []) && (
                   <div className="flex items-center text-sm text-slate-600">
                     <Zap className="h-4 w-4 ml-2" />
-                    <span>قدرت: {getPowerRange(device.models)}</span>
+                    <span>قدرت: {getPowerRange(device.models || [])}</span>
                   </div>
                 )}
                 
                 <div className="flex items-center text-sm text-slate-600">
                   <Settings className="h-4 w-4 ml-2" />
-                  <span>{device._count.models} مدل موجود</span>
+                  <span>{device._count?.models ?? 0} مدل موجود</span>
                 </div>
                 
-                {device._count.deviceGallery > 0 && (
+                {(device._count?.deviceGallery ?? 0) > 0 && (
                   <div className="flex items-center text-sm text-slate-600">
                     <Eye className="h-4 w-4 ml-2" />
-                    <span>{device._count.deviceGallery} تصویر</span>
+                    <span>{device._count?.deviceGallery ?? 0} تصویر</span>
                   </div>
                 )}
               </div>
 
-              {getPriceRange(device.models) && (
+              {getPriceRange(device.models || []) && (
                 <div className={`mb-4 p-2 rounded-lg ${
                   device.isSparepart ? 'bg-blue-50 border border-blue-200' : 'bg-green-50'
                 }`}>
-                  <div className={`text-sm font-medium ${
-                    device.isSparepart ? 'text-blue-700' : 'text-green-700'
-                  }`}>
-                    قیمت: {getPriceRange(device.models)}
-                  </div>
+                  <Tag className="h-4 w-4 ml-2 text-green-600" />
+                  <span>قیمت: {getPriceRange(device.models || [])}</span>
                 </div>
               )}
 
-              {device.tags.length > 0 && (
+              {(device.tags?.length ?? 0) > 0 && (
                 <div className="mb-4 flex flex-wrap gap-1">
-                  {device.tags.slice(0, 3).map((tagRelation) => (
+                  {(device.tags || []).slice(0, 3).map((tagRelation) => (
                     <Badge key={tagRelation.tag.id} variant="secondary" className="text-xs">
                       {tagRelation.tag.name}
                     </Badge>
                   ))}
-                  {device.tags.length > 3 && (
+                  {(device.tags?.length ?? 0) > 3 && (
                     <Badge variant="secondary" className="text-xs">
-                      +{device.tags.length - 3}
+                      +{(device.tags?.length ?? 0) - 3}
                     </Badge>
                   )}
                 </div>
@@ -448,35 +462,35 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               )}
 
               <div className="grid grid-cols-2 gap-4 mb-4">
-                {getPowerRange(device.models) && (
+                {getPowerRange(device.models || []) && (
                   <div className="flex items-center text-sm text-slate-600">
                     <Zap className="h-4 w-4 ml-2" />
-                    <span>قدرت: {getPowerRange(device.models)}</span>
+                    <span>قدرت: {getPowerRange(device.models || [])}</span>
                   </div>
                 )}
                 
                 <div className="flex items-center text-sm text-slate-600">
                   <Settings className="h-4 w-4 ml-2" />
-                  <span>{device._count.models} مدل موجود</span>
+                  <span>{device._count?.models ?? 0} مدل موجود</span>
                 </div>
                 
-                {device._count.deviceGallery > 0 && (
+                {(device._count?.deviceGallery ?? 0) > 0 && (
                   <div className="flex items-center text-sm text-slate-600">
                     <Eye className="h-4 w-4 ml-2" />
-                    <span>{device._count.deviceGallery} تصویر</span>
+                    <span>{device._count?.deviceGallery ?? 0} تصویر</span>
                   </div>
                 )}
 
-                {getPriceRange(device.models) && (
+                {getPriceRange(device.models || []) && (
                   <div className="text-sm font-medium text-green-600">
-                    قیمت: {getPriceRange(device.models)}
+                    قیمت: {getPriceRange(device.models || [])}
                   </div>
                 )}
               </div>
 
-              {device.tags.length > 0 && (
+              {(device.tags?.length ?? 0) > 0 && (
                 <div className="mb-4 flex flex-wrap gap-2">
-                  {device.tags.map((tagRelation) => (
+                  {(device.tags || []).map((tagRelation) => (
                     <Badge key={tagRelation.tag.id} variant="secondary">
                       {tagRelation.tag.name}
                     </Badge>

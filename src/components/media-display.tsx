@@ -23,11 +23,30 @@ export function MediaDisplay({ media, className }: MediaDisplayProps) {
   const isVideo = media.mime.startsWith('video/');
   const isFile = !isImage && !isVideo;
 
+  const getImageUrl = (url: string) => {
+    if (!url) return '/placeholder-device.svg';
+    
+    // If it's already a full URL, return as is
+    if (url.startsWith('http')) {
+      return url;
+    }
+    
+    // If it's a local upload path (starts with /uploads/), return as is
+    if (url.startsWith('/uploads/')) {
+      return url;
+    }
+    
+    // If it's a relative URL that doesn't start with /uploads/, 
+    // it might be from Strapi, so prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${url}`;
+  };
+
   if (isImage) {
     return (
       <div className={cn('relative w-full aspect-video rounded-lg overflow-hidden', className)}>
         <Image
-          src={`${process.env.NEXT_PUBLIC_STRAPI_API_URL}${media.url}`}
+          src={getImageUrl(media.url)}
           alt={media.alternativeText || media.name}
           fill
           className="object-cover"
@@ -39,46 +58,24 @@ export function MediaDisplay({ media, className }: MediaDisplayProps) {
 
   if (isVideo) {
     return (
-      <div className={cn('relative w-full aspect-video rounded-lg overflow-hidden bg-black', className)}>
+      <div className={cn('relative w-full aspect-video rounded-lg overflow-hidden', className)}>
         <video
-          src={`${process.env.NEXT_PUBLIC_STRAPI_API_URL}${media.url}`}
+          src={getImageUrl(media.url)}
           controls
-          className="w-full h-full"
-          poster={media.alternativeText ? `${process.env.NEXT_PUBLIC_STRAPI_API_URL}${media.alternativeText}` : undefined}
+          className="w-full h-full object-cover"
         >
-          <source src={`${process.env.NEXT_PUBLIC_STRAPI_API_URL}${media.url}`} type={media.mime} />
           مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
         </video>
       </div>
     );
   }
 
-  // File download link
   return (
-    <a
-      href={`${process.env.NEXT_PUBLIC_STRAPI_API_URL}${media.url}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'flex items-center gap-2 p-4 rounded-lg border border-gray-200 hover:border-blue-500 transition-colors',
-        'bg-white hover:bg-blue-50',
-        className
-      )}
-    >
-      <div className="flex-shrink-0">
-        {media.mime.includes('pdf') ? (
-          <FileTextIcon className="w-8 h-8 text-red-500" />
-        ) : (
-          <FileIcon className="w-8 h-8 text-gray-500" />
-        )}
+    <div className={cn('relative w-full aspect-video rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center', className)}>
+      <div className="text-center">
+        <div className="text-gray-500 text-sm mb-2">{media.name}</div>
+        <div className="text-gray-400 text-xs">{media.mime}</div>
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-gray-900 truncate">{media.name}</p>
-        <p className="text-xs text-gray-500">{media.mime}</p>
-      </div>
-      <div className="flex-shrink-0">
-        <span className="text-xs text-blue-600">دانلود</span>
-      </div>
-    </a>
+    </div>
   );
 } 
