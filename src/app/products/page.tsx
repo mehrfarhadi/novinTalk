@@ -366,11 +366,25 @@ function ProductsPageContent() {
   };
 
   const getDeviceImage = (device: Device) => {
+    // Helper function to process image URLs
+    const processImageUrl = (url: string | null): string => {
+      if (!url) return '/placeholder-device.svg';
+      
+      // If it's already a full URL, return as is
+      if (url.startsWith('http')) {
+        return url;
+      }
+      
+      // If it's a relative URL, prepend the API URL
+      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+      return `${apiUrl}${url}`;
+    };
+
     if (device.deviceGallery?.[0]?.imageAddress) {
-      return device.deviceGallery[0].imageAddress;
+      return processImageUrl(device.deviceGallery[0].imageAddress);
     }
     if (device.image) {
-      return device.image;
+      return processImageUrl(device.image);
     }
     return '/placeholder-device.svg';
   };
@@ -700,12 +714,26 @@ function ProductsPageContent() {
 
   // Get all images for a device
   const getDeviceImages = (device: Device) => {
+    // Helper function to process image URLs
+    const processImageUrl = (url: string | null): string => {
+      if (!url) return '/placeholder-device.svg';
+      
+      // If it's already a full URL, return as is
+      if (url.startsWith('http')) {
+        return url;
+      }
+      
+      // If it's a relative URL, prepend the API URL
+      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+      return `${apiUrl}${url}`;
+    };
+
     const images: string[] = [];
     if (device.deviceGallery && device.deviceGallery.length > 0) {
-      images.push(...device.deviceGallery.map(img => img.imageAddress));
+      images.push(...device.deviceGallery.map(img => processImageUrl(img.imageAddress)));
     }
-    if (device.image && !images.includes(device.image)) {
-      images.push(device.image);
+    if (device.image && !images.includes(processImageUrl(device.image))) {
+      images.push(processImageUrl(device.image));
     }
     if (images.length === 0) {
       images.push('/placeholder-device.svg');

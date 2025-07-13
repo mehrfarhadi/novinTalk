@@ -146,24 +146,38 @@ const parseDecimalPrice = (decimalObj: any): number | null => {
 };
 
 export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
-  const [deviceImageIndexes, setDeviceImageIndexes] = useState<{ [key: number]: number }>({});
+  const [deviceImageIndexes, setDeviceImageIndexes] = useState<Record<number, number>>({});
+
+  // Helper function to process image URLs
+  const processImageUrl = (url: string | null): string => {
+    if (!url) return '/placeholder-device.jpg';
+    
+    // If it's already a full URL, return as is
+    if (url.startsWith('http')) {
+      return url;
+    }
+    
+    // If it's a relative URL, prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${url}`;
+  };
 
   const getDeviceImage = (device: Device) => {
     if (device.deviceGallery && device.deviceGallery.length > 0) {
-      return device.deviceGallery[0]?.imageAddress;
+      return processImageUrl(device.deviceGallery[0]?.imageAddress);
     }
-    return device.image || '/placeholder-device.jpg';
+    return processImageUrl(device.image) || '/placeholder-device.jpg';
   };
 
   const getDeviceImages = (device: Device) => {
     const images = [];
     if (device.image) {
-      images.push(device.image);
+      images.push(processImageUrl(device.image));
     }
     if (device.deviceGallery && device.deviceGallery.length > 0) {
       device.deviceGallery.forEach(gallery => {
         if (gallery.imageAddress && gallery.imageAddress !== device.image) {
-          images.push(gallery.imageAddress);
+          images.push(processImageUrl(gallery.imageAddress));
         }
       });
     }

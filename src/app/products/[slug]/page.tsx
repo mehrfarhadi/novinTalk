@@ -171,16 +171,30 @@ export default function ProductDetailPage() {
   const getImages = (): string[] => {
     const images: string[] = [];
     
+    // Helper function to process image URLs
+    const processImageUrl = (url: string | null): string => {
+      if (!url) return '/placeholder-device.svg';
+      
+      // If it's already a full URL, return as is
+      if (url.startsWith('http')) {
+        return url;
+      }
+      
+      // If it's a relative URL, prepend the API URL
+      const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+      return `${apiUrl}${url}`;
+    };
+    
     // Add main image first if exists
     if (device?.image) {
-      images.push(device.image);
+      images.push(processImageUrl(device.image));
     }
     
     // Add gallery images from deviceGallery
     if (device?.deviceGallery && device.deviceGallery.length > 0) {
       device.deviceGallery.forEach((galleryItem) => {
         if (galleryItem.imageAddress && !images.includes(galleryItem.imageAddress)) {
-          images.push(galleryItem.imageAddress);
+          images.push(processImageUrl(galleryItem.imageAddress));
         }
       });
     }
@@ -189,7 +203,7 @@ export default function ProductDetailPage() {
     if (device?.gallery?.media && device.gallery.media.length > 0) {
       device.gallery.media.forEach((mediaItem) => {
         if (mediaItem.mediaUrl && !images.includes(mediaItem.mediaUrl)) {
-          images.push(mediaItem.mediaUrl);
+          images.push(processImageUrl(mediaItem.mediaUrl));
         }
       });
     }

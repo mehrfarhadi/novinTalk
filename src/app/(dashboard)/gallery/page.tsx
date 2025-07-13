@@ -85,6 +85,20 @@ export default function GalleryPage() {
     order: 0,
   });
 
+  // Helper function to process media URLs
+  const processMediaUrl = (url: string): string => {
+    if (!url) return '/images/placeholder.jpg';
+    
+    // If it's already a full URL, return as is
+    if (url.startsWith('http')) {
+      return url;
+    }
+    
+    // If it's a relative URL, prepend the API URL
+    const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
+    return `${apiUrl}${url}`;
+  };
+
   useEffect(() => {
     fetchGalleries();
   }, []);
@@ -471,13 +485,13 @@ export default function GalleryPage() {
                     <CardContent className="p-2">
                       {media.mediaType === 'image' ? (
                         <img
-                          src={media.mediaUrl}
+                          src={processMediaUrl(media.mediaUrl)}
                           alt={media.altText || "تصویر گالری"}
                           className="w-full h-32 object-cover rounded-md"
                         />
                       ) : (
                         <video
-                          src={media.mediaUrl}
+                          src={processMediaUrl(media.mediaUrl)}
                           className="w-full h-32 object-cover rounded-md"
                           muted
                         />
@@ -519,13 +533,13 @@ export default function GalleryPage() {
                       <CardContent className="p-2">
                         {media.mediaType === 'image' ? (
                           <img
-                            src={media.mediaUrl}
+                            src={processMediaUrl(media.mediaUrl)}
                             alt={media.altText || "تصویر گالری"}
                             className="w-full h-32 object-cover rounded-md"
                           />
                         ) : (
                           <video
-                            src={media.mediaUrl}
+                            src={processMediaUrl(media.mediaUrl)}
                             className="w-full h-32 object-cover rounded-md"
                             muted
                           />
@@ -688,13 +702,13 @@ export default function GalleryPage() {
               <div className="flex justify-center">
                 {selectedMedia.mediaType === 'image' ? (
                   <img
-                    src={selectedMedia.mediaUrl}
+                    src={processMediaUrl(selectedMedia.mediaUrl)}
                     alt={selectedMedia.altText || "تصویر گالری"}
                     className="max-w-full max-h-[60vh] object-contain rounded-md"
                   />
                 ) : (
                   <video
-                    src={selectedMedia.mediaUrl}
+                    src={processMediaUrl(selectedMedia.mediaUrl)}
                     className="max-w-full max-h-[60vh] object-contain rounded-md"
                     controls
                     autoPlay
