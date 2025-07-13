@@ -87,7 +87,7 @@ export async function sendContactFormNotification(contactData: {
         <title>پیام جدید از فرم تماس</title>
         <style>
           body {
-            font-family: 'Tahoma', 'Vazir', sans-serif;
+            font-family: 'YekanBakh';
             line-height: 1.6;
             color: #333;
             direction: rtl;
@@ -322,7 +322,7 @@ export async function sendSimpleTestEmail(toEmail: string) {
       subject: 'تست ساده ایمیل',
       text: 'این یک ایمیل تست ساده است.',
       html: `
-        <div dir="rtl" style="font-family: Tahoma, Arial, sans-serif;">
+        <div dir="rtl" style="font-family: YekanBakh;">
           <h2>تست ایمیل</h2>
           <p>این یک ایمیل تست ساده است.</p>
           <p>اگر این ایمیل را دریافت کردید، یعنی سیستم درست کار می‌کند.</p>

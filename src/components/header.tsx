@@ -127,16 +127,16 @@ export function Header() {
                 ۰۹۱۲-۰۹۳۲-۵۶۲
               </a>
               <a
-                href="mailto:info@hbc.com"
+                href="mailto:info@dglaser.ir"
                 className="flex items-center text-muted-foreground hover:text-primary transition-colors"
               >
                 <Mail className="w-4 h-4 ml-1" />
-                info@hbc.com
+                info@dglaser.ir
               </a>
             </div>
             <div className="flex items-center space-x-4 space-x-reverse">
               <span className="text-muted-foreground">
-                به HBC خوش آمدید
+                به dglaser خوش آمدید
               </span>
               <div className="flex items-center space-x-2 space-x-reverse">
                 <Button

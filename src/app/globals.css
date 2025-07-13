@@ -62,6 +62,7 @@
 @layer base {
   * {
     @apply border-border;
+    font-family: 'YekanBakh' !important;
   }
   body {
     @apply bg-background text-foreground;
@@ -107,7 +108,7 @@
 }
 
 body {
-  font-family: 'YekanBakh', system-ui, -apple-system, sans-serif;
+  font-family: 'YekanBakh';
 }
 
 /* TipTap Editor Styles */
@@ -180,7 +181,7 @@ body {
   background-color: #f3f4f6;
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
-  font-family: 'Courier New', monospace;
+  font-family: 'YekanBakh';
   font-size: 0.875rem;
 }
 

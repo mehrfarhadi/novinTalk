@@ -18,8 +18,8 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        'yekan': ['YekanBakh', 'system-ui', '-apple-system', 'sans-serif'],
-        'sans': ['YekanBakh', 'system-ui', '-apple-system', 'sans-serif'],
+        'yekan': ['YekanBakh'],
+        'sans': ['YekanBakh'],
       },
       typography: {
         DEFAULT: {

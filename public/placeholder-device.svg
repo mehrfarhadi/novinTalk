@@ -5,5 +5,5 @@
   <circle cx="400" cy="260" r="15" fill="#64748b"/>
   <rect x="350" y="320" width="100" height="8" rx="4" fill="#94a3b8"/>
   <rect x="370" y="340" width="60" height="6" rx="3" fill="#cbd5e1"/>
-  <text x="400" y="420" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">تصویر موجود نیست</text>
+  <text x="400" y="420" text-anchor="middle" fill="#64748b" font-family="YekanBakh" font-size="18">تصویر موجود نیست</text>
 </svg> 
