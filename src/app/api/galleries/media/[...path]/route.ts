@@ -8,6 +8,14 @@ export async function GET(
   { params }: { params: { path: string[] } }
 ) {
   try {
+    // Check if path array exists and has elements
+    if (!params.path || params.path.length === 0) {
+      return NextResponse.json(
+        { error: 'مسیر فایل نامعتبر است' },
+        { status: 400 }
+      );
+    }
+
     // Construct the file path for gallery media
     const filePath = join(process.cwd(), 'public', 'uploads', 'galleries', ...params.path);
     
@@ -21,7 +29,8 @@ export async function GET(
     const fileBuffer = await readFile(filePath);
     
     // Determine content type based on file extension
-    const extension = params.path[params.path.length - 1].split('.').pop()?.toLowerCase();
+    const lastPathSegment = params.path[params.path.length - 1];
+    const extension = lastPathSegment ? lastPathSegment.split('.').pop()?.toLowerCase() : undefined;
     let contentType = 'application/octet-stream';
     
     switch (extension) {

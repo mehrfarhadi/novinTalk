@@ -5,8 +5,6 @@ import { Providers } from "./providers";
 import { ConditionalHeader } from "@/components/conditional-header";
 import { ConditionalFooter } from "@/components/conditional-footer";
 import { VerticalLaserLoader } from "@/components/vertical-laser-loader";
-import { DefaultSeo } from 'next-seo';
-import SEO from '../../next-seo.config';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_URL || 'http://localhost:3000'),
@@ -150,7 +148,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <DefaultSeo {...SEO} />
         <Providers>
           <VerticalLaserLoader />
           <ConditionalHeader />
