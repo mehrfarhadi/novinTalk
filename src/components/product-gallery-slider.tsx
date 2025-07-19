@@ -41,8 +41,6 @@ const getImageUrl = (file: any): string => {
     url = file.data.attributes.url;
   } else if (file.attributes?.url) {
     url = file.attributes.url;
-  } else if (file.imageAddress) {
-    url = file.imageAddress;
   } else if (file.mediaUrl) {
     url = file.mediaUrl;
   }

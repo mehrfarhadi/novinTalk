@@ -303,6 +303,7 @@ export async function GET(request: NextRequest) {
     });
 
     const response = {
+      success: true,
       devices,
       pagination: {
         page,

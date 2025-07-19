@@ -63,7 +63,7 @@ interface DeviceCategory {
 interface DeviceGallery {
   id: number;
   name: string | null;
-  imageAddress: string;
+  mediaUrl: string;
   alt: string | null;
 }
 
@@ -202,8 +202,8 @@ export default function ProductDetailPage() {
     // Add gallery images from deviceGallery
     if (device?.deviceGallery && device.deviceGallery.length > 0) {
       device.deviceGallery.forEach((galleryItem) => {
-        if (galleryItem.imageAddress && !images.includes(processImageUrl(galleryItem.imageAddress))) {
-          images.push(processImageUrl(galleryItem.imageAddress));
+        if (galleryItem.mediaUrl && !images.includes(processImageUrl(galleryItem.mediaUrl))) {
+          images.push(processImageUrl(galleryItem.mediaUrl));
         }
       });
     }

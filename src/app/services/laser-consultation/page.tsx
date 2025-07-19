@@ -41,7 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeviceTypeTreeSelector } from "@/components/device-type-tree-selector";
+import { DeviceTypeTreeSelector } from "@/components/DeviceTypeTreeSelector";
 import { ProductCard } from "@/components/product-card";
 import { SearchParamsWrapper } from "@/app/_components/SearchParamsWrapper";
 import Link from "next/link";
@@ -130,10 +130,10 @@ interface Device {
     description: string | null;
   } | null;
   models: DeviceModel[];
-  deviceGallery: {
+  deviceGallery?: {
     id: number;
-    imageAddress: string;
-    altText: string | null;
+    mediaUrl: string;
+    altText?: string | null;
   }[];
   tags: {
     tag: {

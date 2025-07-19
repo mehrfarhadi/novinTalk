@@ -82,7 +82,7 @@ interface Device {
   models?: DeviceModel[];
   deviceGallery?: {
     id: number;
-    imageAddress: string;
+    mediaUrl: string;
     altText?: string | null;
   }[];
   tags?: {
@@ -198,8 +198,8 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
     }
     if (device.deviceGallery && device.deviceGallery.length > 0) {
       device.deviceGallery.forEach(gallery => {
-        if (gallery.imageAddress && gallery.imageAddress !== device.image) {
-          images.push(processImageUrl(gallery.imageAddress));
+        if (gallery.mediaUrl && gallery.mediaUrl !== device.image) {
+          images.push(processImageUrl(gallery.mediaUrl));
         }
       });
     }
@@ -285,11 +285,11 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
         transition={{ duration: 0.3 }}
       >
         <Link href={`/products/${device.slug || device.id}`} className="block">
-          <Card className={`group overflow-hidden transition-all duration-300 hover:shadow-lg cursor-pointer h-full flex flex-col ${
-            device.isSparepart ? 'border-blue-200 bg-blue-50/30' : ''
+          <Card className={`group overflow-hidden transition-all duration-300 hover:shadow-lg cursor-pointer h-[500px] flex flex-col ${
+            device.isSparepart ? 'border-blue-200 bg-blue-50/30 dark:border-blue-800 dark:bg-blue-950/30' : ''
           }`}>
             <div 
-              className="aspect-square overflow-hidden bg-slate-100 relative"
+              className="aspect-square overflow-hidden bg-slate-100 dark:bg-slate-800 relative"
               onClick={(e) => {
                 e.stopPropagation();
                 handleImageClick(device);
@@ -314,7 +314,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               )}
               {getDeviceImages(device).length > 1 && (
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/20">
-                  <div className="bg-white/90 text-black text-xs px-2 py-1 rounded">
+                  <div className="bg-white/90 dark:bg-black/90 text-black dark:text-white text-xs px-2 py-1 rounded">
                     کلیک برای تصویر بعدی
                   </div>
                 </div>
@@ -322,7 +322,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
             </div>
             <CardContent className="p-4 flex-1 flex flex-col">
               <div className="mb-2 flex items-start justify-between">
-                <h3 className="text-lg font-semibold text-slate-900 line-clamp-2">
+                <h3 className="text-lg font-semibold text-foreground line-clamp-2">
                   {device.name}
                 </h3>
                 <div className="flex items-center space-x-2 space-x-reverse">
@@ -337,32 +337,32 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               </div>
               
               {device.type && (
-                <p className="text-slate-600 text-sm mb-2">
+                <p className="text-muted-foreground text-sm mb-2">
                   {device.type}
                 </p>
               )}
 
               {device.description && (
-                <p className="text-slate-600 text-sm line-clamp-2 mb-3 flex-1">
+                <p className="text-muted-foreground text-sm line-clamp-2 mb-3 flex-1">
                   {device.description.replace(/<[^>]*>/g, '')}
                 </p>
               )}
 
               <div className="space-y-2 mb-4">
                 {!device.isSparepart && getPowerRange(device.models || []) && (
-                  <div className="flex items-center text-sm text-slate-600">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Zap className="h-4 w-4 ml-2" />
                     <span>قدرت: {getPowerRange(device.models || [])}</span>
                   </div>
                 )}
                 
-                <div className="flex items-center text-sm text-slate-600">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <Settings className="h-4 w-4 ml-2" />
                   <span>{device._count?.models ?? 0} مدل موجود</span>
                 </div>
                 
                 {(device._count?.deviceGallery ?? 0) > 0 && (
-                  <div className="flex items-center text-sm text-slate-600">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Eye className="h-4 w-4 ml-2" />
                     <span>{device._count?.deviceGallery ?? 0} تصویر</span>
                   </div>
@@ -371,10 +371,12 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
 
               {getPriceRange(device.models || []) && (
                 <div className={`mb-4 p-2 rounded-lg ${
-                  device.isSparepart ? 'bg-blue-50 border border-blue-200' : 'bg-green-50'
+                  device.isSparepart 
+                    ? 'bg-blue-50 border border-blue-200 dark:bg-blue-950/50 dark:border-blue-800' 
+                    : 'bg-green-50 dark:bg-green-950/50'
                 }`}>
-                  <Tag className="h-4 w-4 ml-2 text-green-600" />
-                  <span>قیمت: {getPriceRange(device.models || [])}</span>
+                  <Tag className="h-4 w-4 ml-2 text-green-600 dark:text-green-400" />
+                  <span className="text-foreground">قیمت: {getPriceRange(device.models || [])}</span>
                 </div>
               )}
 
@@ -422,7 +424,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
         <Card className="group overflow-hidden transition-all duration-300 hover:shadow-lg cursor-pointer">
           <div className="flex">
             <div 
-              className="w-48 shrink-0 overflow-hidden bg-slate-100 relative"
+              className="w-48 shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 relative"
               onClick={(e) => {
                 e.stopPropagation();
                 handleImageClick(device);
@@ -442,7 +444,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               )}
               {getDeviceImages(device).length > 1 && (
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/20">
-                  <div className="bg-white/90 text-black text-xs px-2 py-1 rounded">
+                  <div className="bg-white/90 dark:bg-black/90 text-black dark:text-white text-xs px-2 py-1 rounded">
                     کلیک برای تصویر بعدی
                   </div>
                 </div>
@@ -450,7 +452,7 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
             </div>
             <CardContent className="flex-1 p-6">
               <div className="mb-2 flex items-start justify-between">
-                <h3 className="text-xl font-semibold text-slate-900">
+                <h3 className="text-xl font-semibold text-foreground">
                   {device.name}
                 </h3>
                 <div className="flex items-center space-x-2 space-x-reverse">
@@ -463,39 +465,39 @@ export function ProductCard({ device, viewMode = 'grid' }: ProductCardProps) {
               </div>
               
               {device.type && (
-                <p className="text-slate-600 mb-2">
+                <p className="text-muted-foreground mb-2">
                   {device.type}
                 </p>
               )}
 
               {device.description && (
-                <p className="text-slate-600 line-clamp-3 mb-4">
+                <p className="text-muted-foreground line-clamp-3 mb-4">
                   {device.description.replace(/<[^>]*>/g, '')}
                 </p>
               )}
 
               <div className="grid grid-cols-2 gap-4 mb-4">
                 {getPowerRange(device.models || []) && (
-                  <div className="flex items-center text-sm text-slate-600">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Zap className="h-4 w-4 ml-2" />
                     <span>قدرت: {getPowerRange(device.models || [])}</span>
                   </div>
                 )}
                 
-                <div className="flex items-center text-sm text-slate-600">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <Settings className="h-4 w-4 ml-2" />
                   <span>{device._count?.models ?? 0} مدل موجود</span>
                 </div>
                 
                 {(device._count?.deviceGallery ?? 0) > 0 && (
-                  <div className="flex items-center text-sm text-slate-600">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Eye className="h-4 w-4 ml-2" />
                     <span>{device._count?.deviceGallery ?? 0} تصویر</span>
                   </div>
                 )}
 
                 {getPriceRange(device.models || []) && (
-                  <div className="text-sm font-medium text-green-600">
+                  <div className="text-sm font-medium text-green-600 dark:text-green-400">
                     قیمت: {getPriceRange(device.models || [])}
                   </div>
                 )}

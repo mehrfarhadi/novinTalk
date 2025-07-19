@@ -28,6 +28,7 @@ interface DeviceType {
     children: number;
     totalDevices?: number;
   };
+  image?: string; // Added image property
 }
 
 interface DeviceTypeTreeSelectorProps {
@@ -46,6 +47,14 @@ interface TreeNodeProps {
   expanded: Set<number>;
   onToggleExpand: (id: number) => void;
 }
+
+const getImageUrl = (url?: string) => {
+  if (!url) return undefined;
+  if (url.startsWith('http')) return url;
+  return process.env.NEXT_PUBLIC_STRAPI_API_URL
+    ? process.env.NEXT_PUBLIC_STRAPI_API_URL + url
+    : url;
+};
 
 const TreeNode: React.FC<TreeNodeProps> = ({
   deviceType,
@@ -118,7 +127,13 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 
         {/* Icon */}
         <div className="flex items-center justify-center w-5 h-5">
-          {hasChildren ? (
+          {deviceType.image ? (
+            <img
+              src={getImageUrl(deviceType.image)}
+              alt={deviceType.name}
+              className="w-5 h-5 object-contain rounded"
+            />
+          ) : hasChildren ? (
             isExpanded ? (
               <FolderOpen className="h-3 w-3 text-muted-foreground" />
             ) : (

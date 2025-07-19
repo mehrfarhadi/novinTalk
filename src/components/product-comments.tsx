@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { MessageCircle, Send, User, Calendar, Star, Reply, ChevronDown, ChevronUp } from "lucide-react";
+import { MessageCircle, Send, User, Calendar, Star, Reply, ChevronDown, ChevronUp, Trash2, Shield } from "lucide-react";
 
 interface Comment {
   id: number;
@@ -31,6 +31,218 @@ interface ProductCommentsProps {
   productId: number;
   productName: string;
 }
+
+// Move CommentItem outside the main component to prevent re-renders
+const CommentItem = ({ 
+  comment, 
+  isReply = false, 
+  onToggleReplies, 
+  onDeleteComment, 
+  onShowReplyForm, 
+  showReplyForm, 
+  newReply, 
+  onReplyChange, 
+  onSubmitReply, 
+  onCancelReply, 
+  expandedReplies, 
+  isCurrentUserAdmin, 
+  formatDate, 
+  renderStars 
+}: { 
+  comment: Comment; 
+  isReply?: boolean;
+  onToggleReplies: (id: number) => void;
+  onDeleteComment: (id: number) => void;
+  onShowReplyForm: (id: number) => void;
+  showReplyForm: number | null;
+  newReply: { content: string; sender: string; email: string };
+  onReplyChange: (field: string, value: string) => void;
+  onSubmitReply: (parentId: number) => void;
+  onCancelReply: () => void;
+  expandedReplies: Set<number>;
+  isCurrentUserAdmin: () => boolean;
+  formatDate: (date: string) => string;
+  renderStars: (rating: number) => JSX.Element[];
+}) => (
+  <Card className={`${isReply ? 'mr-8 border-r-2 border-blue-200' : 'border-l-4 border-l-primary'}`}>
+    <CardContent className="p-4">
+      <div className="flex items-start gap-3">
+        <Avatar className="h-10 w-10">
+          <AvatarImage src={comment.user?.image} />
+          <AvatarFallback>
+            {comment.isAdmin ? (
+              <Shield className="h-5 w-5" />
+            ) : (
+              <User className="h-5 w-5" />
+            )}
+          </AvatarFallback>
+        </Avatar>
+        
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="font-medium">{comment.sender}</span>
+            {comment.isAdmin && (
+              <Badge variant="secondary" className="text-xs">
+                ادمین
+              </Badge>
+            )}
+            {comment.rating && !isReply && (
+              <div className="flex items-center gap-1">
+                {renderStars(comment.rating)}
+              </div>
+            )}
+          </div>
+          
+          <p className="text-sm text-muted-foreground mb-2">
+            {formatDate(comment.createdAt)}
+          </p>
+          
+          <p className="text-sm leading-relaxed">
+            {comment.content}
+          </p>
+
+          {/* Reply button for parent comments */}
+          {!isReply && (
+            <div className="mt-3 flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onShowReplyForm(comment.id)}
+                className="text-blue-600 hover:text-blue-700"
+              >
+                <Reply className="h-4 w-4 mr-1" />
+                پاسخ
+              </Button>
+              
+              {/* Delete button for admin users */}
+              {isCurrentUserAdmin() && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onDeleteComment(comment.id)}
+                  className="text-red-600 hover:text-red-700 border-red-200"
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  حذف
+                </Button>
+              )}
+              
+              {comment.replies && comment.replies.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onToggleReplies(comment.id)}
+                  className="text-gray-600 hover:text-gray-700"
+                >
+                  {expandedReplies.has(comment.id) ? (
+                    <ChevronUp className="h-4 w-4 mr-1" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                  )}
+                  {comment.replies.length} پاسخ
+                </Button>
+              )}
+            </div>
+          )}
+
+          {/* Delete button for replies (admin only) */}
+          {isReply && isCurrentUserAdmin() && (
+            <div className="mt-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onDeleteComment(comment.id)}
+                className="text-red-600 hover:text-red-700 border-red-200"
+              >
+                <Trash2 className="h-4 w-4 mr-1" />
+                حذف
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Reply form */}
+      {showReplyForm === comment.id && (
+        <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-3">
+            <div>
+              <label className="text-sm font-medium">نام *</label>
+              <Input
+                value={newReply.sender}
+                onChange={(e) => onReplyChange('sender', e.target.value)}
+                placeholder="نام شما"
+              />
+            </div>
+            
+            <div>
+              <label className="text-sm font-medium">ایمیل *</label>
+              <Input
+                type="email"
+                value={newReply.email}
+                onChange={(e) => onReplyChange('email', e.target.value)}
+                placeholder="example@email.com"
+              />
+            </div>
+            
+            <div>
+              <label className="text-sm font-medium">پاسخ *</label>
+              <Textarea
+                value={newReply.content}
+                onChange={(e) => onReplyChange('content', e.target.value)}
+                placeholder="پاسخ خود را بنویسید..."
+                rows={3}
+                autoFocus
+              />
+            </div>
+            
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onCancelReply}
+              >
+                انصراف
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => onSubmitReply(comment.id)}
+              >
+                <Send className="h-4 w-4 mr-1" />
+                ارسال پاسخ
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Replies */}
+      {comment.replies && comment.replies.length > 0 && expandedReplies.has(comment.id) && (
+        <div className="mt-4 space-y-3">
+          {comment.replies.map((reply) => (
+            <CommentItem 
+              key={reply.id} 
+              comment={reply} 
+              isReply={true}
+              onToggleReplies={onToggleReplies}
+              onDeleteComment={onDeleteComment}
+              onShowReplyForm={onShowReplyForm}
+              showReplyForm={showReplyForm}
+              newReply={newReply}
+              onReplyChange={onReplyChange}
+              onSubmitReply={onSubmitReply}
+              onCancelReply={onCancelReply}
+              expandedReplies={expandedReplies}
+              isCurrentUserAdmin={isCurrentUserAdmin}
+              formatDate={formatDate}
+              renderStars={renderStars}
+            />
+          ))}
+        </div>
+      )}
+    </CardContent>
+  </Card>
+);
 
 export function ProductComments({ productId, productName }: ProductCommentsProps) {
   const [comments, setComments] = useState<Comment[]>([]);
@@ -136,7 +348,49 @@ export function ProductComments({ productId, productName }: ProductCommentsProps
     }
   };
 
-  const toggleReplies = (commentId: number) => {
+  const handleDeleteComment = async (commentId: number) => {
+    if (!confirm('آیا از حذف این نظر مطمئن هستید؟ این عمل قابل بازگشت نیست.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/comments/${commentId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success('نظر با موفقیت حذف شد');
+        fetchComments();
+      } else {
+        const error = await response.json();
+        toast.error(error.error || 'خطا در حذف نظر');
+      }
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+      toast.error('خطا در حذف نظر');
+    }
+  };
+
+  // Simple admin detection - you can replace this with your actual admin detection logic
+  const isCurrentUserAdmin = () => {
+    // This is a simple check - replace with your actual admin detection
+    // For example, check localStorage, session, or a prop passed from parent
+    return localStorage.getItem('isAdmin') === 'true' || 
+           window.location.pathname.includes('/admin') ||
+           document.cookie.includes('admin=true');
+  };
+
+  // Use useCallback for event handlers to prevent re-renders
+  const handleReplyChange = useCallback((field: string, value: string) => {
+    setNewReply(prev => ({ ...prev, [field]: value }));
+  }, []);
+
+  const handleCancelReply = useCallback(() => {
+    setShowReplyForm(null);
+    setNewReply({ content: "", sender: "", email: "" });
+  }, []);
+
+  const handleToggleReplies = useCallback((commentId: number) => {
     const newExpanded = new Set(expandedReplies);
     if (newExpanded.has(commentId)) {
       newExpanded.delete(commentId);
@@ -144,7 +398,14 @@ export function ProductComments({ productId, productName }: ProductCommentsProps
       newExpanded.add(commentId);
     }
     setExpandedReplies(newExpanded);
-  };
+  }, [expandedReplies]);
+
+  const handleShowReplyForm = useCallback((commentId: number) => {
+    setShowReplyForm(commentId);
+  }, []);
+
+  const memoizedHandleDeleteComment = useCallback(handleDeleteComment, []);
+  const memoizedHandleSubmitReply = useCallback(handleSubmitReply, [newReply, productId]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('fa-IR', {
@@ -164,141 +425,6 @@ export function ProductComments({ productId, productName }: ProductCommentsProps
       />
     ));
   };
-
-  const CommentItem = ({ comment, isReply = false }: { comment: Comment; isReply?: boolean }) => (
-    <Card className={`${isReply ? 'mr-8 border-r-2 border-blue-200' : 'border-l-4 border-l-primary'}`}>
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={comment.user?.image} />
-            <AvatarFallback>
-              <User className="h-5 w-5" />
-            </AvatarFallback>
-          </Avatar>
-          
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="font-medium">{comment.sender}</span>
-              {comment.isAdmin && (
-                <Badge variant="secondary" className="text-xs">
-                  ادمین
-                </Badge>
-              )}
-              {comment.rating && !isReply && (
-                <div className="flex items-center gap-1">
-                  {renderStars(comment.rating)}
-                </div>
-              )}
-            </div>
-            
-            <p className="text-sm text-muted-foreground mb-2">
-              {formatDate(comment.createdAt)}
-            </p>
-            
-            <p className="text-sm leading-relaxed">
-              {comment.content}
-            </p>
-
-            {/* Reply button for parent comments */}
-            {!isReply && (
-              <div className="mt-3 flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowReplyForm(comment.id)}
-                  className="text-blue-600 hover:text-blue-700"
-                >
-                  <Reply className="h-4 w-4 mr-1" />
-                  پاسخ
-                </Button>
-                
-                {comment.replies && comment.replies.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleReplies(comment.id)}
-                    className="text-gray-600 hover:text-gray-700"
-                  >
-                    {expandedReplies.has(comment.id) ? (
-                      <ChevronUp className="h-4 w-4 mr-1" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 mr-1" />
-                    )}
-                    {comment.replies.length} پاسخ
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Reply form */}
-        {showReplyForm === comment.id && (
-          <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium">نام *</label>
-                <Input
-                  value={newReply.sender}
-                  onChange={(e) => setNewReply(prev => ({ ...prev, sender: e.target.value }))}
-                  placeholder="نام شما"
-                />
-              </div>
-              
-              <div>
-                <label className="text-sm font-medium">ایمیل *</label>
-                <Input
-                  type="email"
-                  value={newReply.email}
-                  onChange={(e) => setNewReply(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="example@email.com"
-                />
-              </div>
-              
-              <div>
-                <label className="text-sm font-medium">پاسخ *</label>
-                <Textarea
-                  value={newReply.content}
-                  onChange={(e) => setNewReply(prev => ({ ...prev, content: e.target.value }))}
-                  placeholder="پاسخ خود را بنویسید..."
-                  rows={3}
-                />
-              </div>
-              
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setShowReplyForm(null);
-                    setNewReply({ content: "", sender: "", email: "" });
-                  }}
-                >
-                  انصراف
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => handleSubmitReply(comment.id)}
-                >
-                  <Send className="h-4 w-4 mr-1" />
-                  ارسال پاسخ
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Replies */}
-        {comment.replies && comment.replies.length > 0 && expandedReplies.has(comment.id) && (
-          <div className="mt-4 space-y-3">
-            {comment.replies.map((reply) => (
-              <CommentItem key={reply.id} comment={reply} isReply={true} />
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
 
   return (
     <Card>
@@ -401,7 +527,22 @@ export function ProductComments({ productId, productName }: ProductCommentsProps
         ) : (
           <div className="space-y-4">
             {comments.map((comment) => (
-              <CommentItem key={comment.id} comment={comment} />
+              <CommentItem 
+                key={comment.id} 
+                comment={comment} 
+                onToggleReplies={handleToggleReplies}
+                onDeleteComment={memoizedHandleDeleteComment}
+                onShowReplyForm={handleShowReplyForm}
+                showReplyForm={showReplyForm}
+                newReply={newReply}
+                onReplyChange={handleReplyChange}
+                onSubmitReply={memoizedHandleSubmitReply}
+                onCancelReply={handleCancelReply}
+                expandedReplies={expandedReplies}
+                isCurrentUserAdmin={isCurrentUserAdmin}
+                formatDate={formatDate}
+                renderStars={renderStars}
+              />
             ))}
           </div>
         )}

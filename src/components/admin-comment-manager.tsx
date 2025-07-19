@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { MessageCircle, Send, User, Calendar, Star, Reply, ChevronDown, ChevronUp, Shield } from "lucide-react";
+import { MessageCircle, Send, User, Calendar, Star, Reply, ChevronDown, ChevronUp, Shield, Trash2 } from "lucide-react";
 
 interface Comment {
   id: number;
@@ -100,6 +100,29 @@ export function AdminCommentManager({ productId, repairId }: AdminCommentManager
     }
   };
 
+  const handleDeleteComment = async (commentId: number) => {
+    if (!confirm('آیا از حذف این نظر مطمئن هستید؟ این عمل قابل بازگشت نیست.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/comments/${commentId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success('نظر با موفقیت حذف شد');
+        fetchComments();
+      } else {
+        const error = await response.json();
+        toast.error(error.error || 'خطا در حذف نظر');
+      }
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+      toast.error('خطا در حذف نظر');
+    }
+  };
+
   const toggleReplies = (commentId: number) => {
     const newExpanded = new Set(expandedReplies);
     if (newExpanded.has(commentId)) {
@@ -169,17 +192,30 @@ export function AdminCommentManager({ productId, repairId }: AdminCommentManager
               {comment.content}
             </p>
 
-            {/* Admin reply button for parent comments that don't have admin replies */}
-            {!isReply && !comment.isAdmin && (
+            {/* Admin controls and reply button */}
+            {!isReply && (
               <div className="mt-3 flex items-center gap-2">
+                {!comment.isAdmin && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowReplyForm(comment.id)}
+                    className="text-green-600 hover:text-green-700 border-green-200"
+                  >
+                    <Reply className="h-4 w-4 mr-1" />
+                    پاسخ ادمین
+                  </Button>
+                )}
+                
+                {/* Delete button for admin */}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowReplyForm(comment.id)}
-                  className="text-green-600 hover:text-green-700 border-green-200"
+                  onClick={() => handleDeleteComment(comment.id)}
+                  className="text-red-600 hover:text-red-700 border-red-200"
                 >
-                  <Reply className="h-4 w-4 mr-1" />
-                  پاسخ ادمین
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  حذف
                 </Button>
                 
                 {comment.replies && comment.replies.length > 0 && (
@@ -197,6 +233,21 @@ export function AdminCommentManager({ productId, repairId }: AdminCommentManager
                     {comment.replies.length} پاسخ
                   </Button>
                 )}
+              </div>
+            )}
+
+            {/* Delete button for replies */}
+            {isReply && (
+              <div className="mt-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDeleteComment(comment.id)}
+                  className="text-red-600 hover:text-red-700 border-red-200"
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  حذف
+                </Button>
               </div>
             )}
 
