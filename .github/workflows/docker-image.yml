@@ -75,6 +75,14 @@ jobs:
             if sudo docker-compose -f /opt/novintalk/docker-compose.yml ps | grep -q "Up"; then
               echo "Container is running, proceeding with database setup..."
               
+              # Fix permissions first
+              echo "Fixing permissions..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
+              
+              # Generate Prisma client with proper permissions
+              echo "Generating Prisma client..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma generate || echo "Prisma generate failed, but continuing..."
+              
               # Push schema changes without resetting data
               echo "Applying schema changes..."
               sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db push || echo "Schema push failed, but continuing..."
@@ -82,7 +90,7 @@ jobs:
               # Run database migrations safely
               echo "Running database migrations..."
               sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma migrate deploy || echo "Migration failed, but continuing..."
-             
+              
               # Clean up old images to save disk space
               echo "Cleaning up old Docker images..."
               sudo docker image prune -f

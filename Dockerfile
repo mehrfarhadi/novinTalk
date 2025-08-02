@@ -20,7 +20,6 @@ COPY . .
 
 # تولید Prisma client
 RUN npx prisma generate
-RUN npx prisma db push
 
 # تعریف متغیرهای محیطی برای build
 ENV SKIP_ENV_VALIDATION=1
@@ -50,6 +49,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 RUN mkdir -p /app/public/uploads && \
     chown -R nextjs:nodejs /app/public/uploads && \
     chmod -R 755 /app/public/uploads
+
+# تنظیم permissions برای Prisma
+RUN chown -R nextjs:nodejs /app/node_modules/.prisma && \
+    chmod -R 755 /app/node_modules/.prisma
 
 # کپی و تنظیم entrypoint قبل از تغییر کاربر
 COPY ./entrypoint.sh /entrypoint.sh
