@@ -46,6 +46,7 @@ export async function GET(
               children: true
             }
           },
+          accessories: true,
           models: {
             include: {
               materialCapabilities: {
@@ -91,6 +92,7 @@ export async function GET(
               children: true
             }
           },
+          accessories: true,
           models: {
             include: {
               materialCapabilities: {

@@ -4,8 +4,8 @@
 
 /* Persian Font - YekanBakh */
 @font-face {
-  font-family: 'YekanBakh';
-  src: url('/fonts/Yekan.ttf') format('truetype');
+  font-family: 'iransansx';
+  src: url('/fonts/IRANSansX-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;

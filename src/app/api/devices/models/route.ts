@@ -90,6 +90,9 @@ export async function POST(request: NextRequest) {
       laserWavelength,
       coolingType,
       additionalSpecs,
+      length,
+      width,
+      controller,
       maxSpeedMeterPerMin,
       maxAcceleration,
       applications = [],
@@ -131,6 +134,9 @@ export async function POST(request: NextRequest) {
         laserWavelength,
         coolingType,
         additionalSpecs,
+        length: length ? parseFloat(length) : null,
+        width: width ? parseFloat(width) : null,
+        controller,
         applications: applications.length > 0 ? {
           create: applications.map((app: string) => ({
             application: app

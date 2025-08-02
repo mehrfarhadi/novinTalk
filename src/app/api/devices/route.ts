@@ -340,6 +340,7 @@ export async function POST(request: NextRequest) {
       galleryId, 
       deviceTypeId, 
       tagIds, 
+      accessories = [],
       isSparepart
     } = body;
 
@@ -378,6 +379,12 @@ export async function POST(request: NextRequest) {
         galleryId: galleryId && galleryId !== "none" ? parseInt(galleryId) : null,
         deviceTypeId: deviceTypeId ? parseInt(deviceTypeId) : null,
         isSparepart: isSparepart || false,
+        accessories: accessories.length > 0 ? {
+          create: accessories.map((acc: any) => ({
+            name: acc.name,
+            brand: acc.brand || null
+          }))
+        } : undefined,
         tags: tagIds && tagIds.length > 0 ? {
           create: tagIds.map((tagId: number) => ({
             tag: { connect: { id: tagId } }
@@ -395,6 +402,7 @@ export async function POST(request: NextRequest) {
             }
           }
         },
+        accessories: true,
         models: {
           include: {
             applications: true,

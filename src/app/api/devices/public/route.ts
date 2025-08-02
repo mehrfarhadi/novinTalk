@@ -110,6 +110,7 @@ export async function GET(request: NextRequest) {
               parent: true
             }
           },
+          accessories: true,
           models: {
             include: {
               materialCapabilities: {

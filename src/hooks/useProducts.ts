@@ -9,6 +9,8 @@ export interface Product {
   slug?: string
   userId: string
   categoryId: number
+  length?: number                              // طول در سانتیمتر
+  width?: number                               // عرض در سانتیمتر
   category: {
     id: number
     name: string
@@ -64,6 +66,8 @@ export interface CreateProductData {
   image?: string
   slug?: string
   categoryId: number
+  length?: number                              // طول در سانتیمتر
+  width?: number                               // عرض در سانتیمتر
   specifications?: Array<{
     name: string
     price: number

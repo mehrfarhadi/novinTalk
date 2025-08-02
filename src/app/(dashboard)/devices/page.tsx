@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Pagination } from "@/components/ui/pagination";
@@ -30,6 +31,7 @@ import {
   Save,
   X,
   ArrowRight,
+  Wrench,
   ArrowLeft
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -56,6 +58,10 @@ interface DeviceFormData {
   categoryId: string;
   tagIds: string[];
   isSparepart: boolean;
+  accessories: Array<{
+    name: string;
+    brand?: string;
+  }>;
 }
 
 interface DeviceTypeFormData {
@@ -125,6 +131,7 @@ export default function DevicesPage() {
     categoryId: "",
     tagIds: [],
     isSparepart: false,
+    accessories: [],
   });
 
   // Model Form (now includes power and materials)
@@ -146,6 +153,9 @@ export default function DevicesPage() {
     laserWavelength: "",
     coolingType: "",
     additionalSpecs: "",
+    length: "",                              // طول کارگیری در سانتیمتر
+    width: "",                               // عرض کارگیری در سانتیمتر
+    controller: "",                          // کنترلر دستگاه
     maxSpeedMeterPerMin: "",
     maxAcceleration: "",
     applications: [] as string[],
@@ -210,6 +220,30 @@ export default function DevicesPage() {
     }));
   };
 
+  // Accessory handlers
+  const addAccessory = () => {
+    setDeviceFormData(prev => ({
+      ...prev,
+      accessories: [...prev.accessories, { name: "", brand: "" }]
+    }));
+  };
+
+  const removeAccessory = (index: number) => {
+    setDeviceFormData(prev => ({
+      ...prev,
+      accessories: prev.accessories.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleAccessoryChange = (index: number, field: string, value: string) => {
+    setDeviceFormData(prev => ({
+      ...prev,
+      accessories: prev.accessories.map((accessory, i) => 
+        i === index ? { ...accessory, [field]: value } : accessory
+      )
+    }));
+  };
+
   const handleDeviceSubmit = async () => {
     try {
       let imageUrl = "";
@@ -241,6 +275,7 @@ export default function DevicesPage() {
         galleryId: deviceFormData.galleryId && deviceFormData.galleryId !== "none" ? parseInt(deviceFormData.galleryId) : undefined,
         deviceTypeId: deviceFormData.deviceTypeId ? parseInt(deviceFormData.deviceTypeId) : undefined,
         isSparepart: deviceFormData.isSparepart,
+        accessories: deviceFormData.accessories.filter(acc => acc.name.trim() !== ""),
       };
 
       let device;
@@ -269,6 +304,7 @@ export default function DevicesPage() {
           categoryId: "",
           tagIds: [],
           isSparepart: false,
+          accessories: [],
         });
         const productType = deviceFormData.isSparepart ? "قطعه یدکی" : "محصول";
         toast.success(editingDevice ? `${productType} با موفقیت به‌روزرسانی شد!` : `${productType} با موفقیت ایجاد شد.${!deviceFormData.isSparepart ? " حالا می‌توانید مدل‌های مختلف اضافه کنید." : ""}`);
@@ -387,6 +423,9 @@ export default function DevicesPage() {
         laserWavelength: modelFormData.laserWavelength,
         coolingType: modelFormData.coolingType,
         additionalSpecs: modelFormData.additionalSpecs,
+        length: modelFormData.length ? parseFloat(modelFormData.length) : undefined,
+        width: modelFormData.width ? parseFloat(modelFormData.width) : undefined,
+        controller: modelFormData.controller || undefined,
         maxSpeedMeterPerMin: modelFormData.maxSpeedMeterPerMin ? parseFloat(modelFormData.maxSpeedMeterPerMin) : undefined,
         maxAcceleration: modelFormData.maxAcceleration || undefined,
         applications: modelFormData.applications.filter(app => app.trim() !== ""),
@@ -424,6 +463,9 @@ export default function DevicesPage() {
             laserWavelength: "",
             coolingType: "",
             additionalSpecs: "",
+          length: "",
+          width: "",
+          controller: "",
           maxSpeedMeterPerMin: "",
           maxAcceleration: "",
           applications: [],
@@ -458,6 +500,9 @@ export default function DevicesPage() {
       laserWavelength: model.laserWavelength || '',
       coolingType: model.coolingType || '',
       additionalSpecs: model.additionalSpecs || '',
+      length: model.length?.toString() || '',
+      width: model.width?.toString() || '',
+      controller: model.controller || '',
       maxSpeedMeterPerMin: model.performance?.maxSpeedMeterPerMin?.toString() || '',
       maxAcceleration: model.performance?.maxAcceleration || '',
       applications: (model.applications || []).map(app => app.application),
@@ -609,6 +654,7 @@ export default function DevicesPage() {
       categoryId: device.categoryId?.toString() || "",
       tagIds: device.tags?.map(tag => tag.tagId.toString()) || [],
       isSparepart: device.isSparepart || false,
+      accessories: device.accessories?.map(acc => ({ name: acc.name, brand: acc.brand || "" })) || [],
     });
     setShowDeviceForm(true);
   };
@@ -694,6 +740,7 @@ export default function DevicesPage() {
                 categoryId: "",
                 tagIds: [],
                 isSparepart: false,
+                accessories: [],
               });
             }
           }}>
@@ -870,6 +917,46 @@ export default function DevicesPage() {
                     </div>
                   </>
                 )}
+
+                {/* تجهیزات همراه - Accessories */}
+                <div>
+                  <Label>تجهیزات همراه</Label>
+                  <div className="space-y-2">
+                    {deviceFormData.accessories.map((accessory, index) => (
+                      <div key={index} className="flex gap-2">
+                        <Input
+                          value={accessory.name}
+                          onChange={(e) => handleAccessoryChange(index, "name", e.target.value)}
+                          placeholder="نام تجهیز"
+                          className="flex-1"
+                        />
+                        <Input
+                          value={accessory.brand || ""}
+                          onChange={(e) => handleAccessoryChange(index, "brand", e.target.value)}
+                          placeholder="برند (اختیاری)"
+                          className="flex-1"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => removeAccessory(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={addAccessory}
+                      className="w-full"
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      افزودن تجهیز همراه
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-6">
@@ -1476,6 +1563,9 @@ export default function DevicesPage() {
             laserWavelength: "",
             coolingType: "",
             additionalSpecs: "",
+            length: "",
+            width: "",
+            controller: "",
             maxSpeedMeterPerMin: "",
             maxAcceleration: "",
             applications: [],
@@ -1591,6 +1681,39 @@ export default function DevicesPage() {
               </div>
             )}
 
+            {/* ابعاد کارگیری و کنترلر */}
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="length">طول کارگیری (سانتی‌متر)</Label>
+                <Input
+                  id="length"
+                  type="number"
+                  value={modelFormData.length}
+                  onChange={(e) => handleModelInputChange("length", e.target.value)}
+                  placeholder="100"
+                />
+              </div>
+              <div>
+                <Label htmlFor="width">عرض کارگیری (سانتی‌متر)</Label>
+                <Input
+                  id="width"
+                  type="number"
+                  value={modelFormData.width}
+                  onChange={(e) => handleModelInputChange("width", e.target.value)}
+                  placeholder="80"
+                />
+              </div>
+              <div>
+                <Label htmlFor="controller">کنترلر دستگاه</Label>
+                <Input
+                  id="controller"
+                  value={modelFormData.controller}
+                  onChange={(e) => handleModelInputChange("controller", e.target.value)}
+                  placeholder="RDC6442G"
+                />
+              </div>
+            </div>
+
             {/* Temperature Range */}
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -1703,44 +1826,62 @@ export default function DevicesPage() {
             {/* Material Capabilities - فقط برای دستگاه‌ها */}
             {!isSelectedDeviceSparepart && (
               <div>
-                <Label>قابلیت‌های متریال</Label>
+                <div className="flex items-center justify-between mb-3">
+                  <Label className="text-base font-medium">قابلیت‌های متریال</Label>
+                  <Badge variant="secondary" className="text-xs">
+                    {modelFormData.materialCapabilities.length} متریال
+                  </Badge>
+                </div>
                 <div className="space-y-3">
+                  {modelFormData.materialCapabilities.length === 0 && (
+                    <div className="p-6 text-center border-2 border-dashed border-muted-foreground/25 rounded-lg">
+                      <Wrench className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground mb-3">
+                        هنوز هیچ متریالی اضافه نشده است
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        برای شروع، روی دکمه زیر کلیک کنید
+                      </p>
+                    </div>
+                  )}
+                  
                   {modelFormData.materialCapabilities.map((capability, index) => (
-                    <div key={index} className="grid grid-cols-4 gap-2 p-3 border rounded-lg">
+                    <div key={index} className="grid grid-cols-4 gap-2 p-4 border rounded-lg bg-muted/50 hover:bg-muted/70 transition-colors">
                       <div>
-                        <Label className="text-xs">متریال</Label>
-                        <Select
+                        <Label className="text-xs font-medium text-muted-foreground mb-1 block">متریال</Label>
+                        <Combobox
                           value={capability.materialId}
                           onValueChange={(value) => handleMaterialCapabilityChange(index, "materialId", value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="انتخاب" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(materials || []).map((material) => (
-                              <SelectItem key={material.id} value={material.id.toString()}>
-                                {material.materialName}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          options={(materials || []).map((material) => ({
+                            value: material.id.toString(),
+                            label: material.materialName,
+                            description: material.capabilities ? `${material.capabilities.length} کاربرد` : undefined
+                          }))}
+                          placeholder="انتخاب متریال"
+                          emptyText="متریالی یافت نشد"
+                          className="w-full"
+                        />
                       </div>
                       <div>
-                        <Label className="text-xs">حداقل ضخامت (mm)</Label>
+                        <Label className="text-xs font-medium text-muted-foreground mb-1 block">حداقل ضخامت (mm)</Label>
                         <Input
                           type="number"
                           value={capability.minThickness}
                           onChange={(e) => handleMaterialCapabilityChange(index, "minThickness", e.target.value)}
                           placeholder="0.5"
+                          step="0.1"
+                          min="0"
                         />
                       </div>
                       <div>
-                        <Label className="text-xs">حداکثر ضخامت (mm)</Label>
+                        <Label className="text-xs font-medium text-muted-foreground mb-1 block">حداکثر ضخامت (mm)</Label>
                         <Input
                           type="number"
                           value={capability.maxThickness}
                           onChange={(e) => handleMaterialCapabilityChange(index, "maxThickness", e.target.value)}
                           placeholder="20"
+                          step="0.1"
+                          min="0"
                         />
                       </div>
                       <div className="flex items-end">
@@ -1749,6 +1890,7 @@ export default function DevicesPage() {
                           variant="outline"
                           size="icon"
                           onClick={() => removeMaterialCapability(index)}
+                          className="hover:bg-destructive hover:text-destructive-foreground"
                         >
                           <X className="h-4 w-4" />
                         </Button>

@@ -117,6 +117,9 @@ interface DeviceModel {
   laserWavelength: string | null;
   coolingType: string | null;
   additionalSpecs: string | null;
+  length: number | null;                       // طول کارگیری در سانتیمتر
+  width: number | null;                        // عرض کارگیری در سانتیمتر
+  controller: string | null;                   // کنترلر دستگاه
   materialCapabilities: MaterialCapability[];
   performance: Performance | null;
   applications: Application[];
@@ -143,6 +146,11 @@ interface Device {
   deviceType: DeviceType | null;
   category: DeviceCategory | null;
   gallery: Gallery | null;
+  accessories: Array<{                         // تجهیزات همراه
+    id: number;
+    name: string;
+    brand?: string;
+  }>;
   models: DeviceModel[];
   deviceGallery: DeviceGallery[];
   tags: {
@@ -379,6 +387,59 @@ export default function ProductDetailPage() {
     return `${min} - ${max} متر/دقیقه`;
   };
 
+  const getWorkingDimensionsRange = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
+    const dimensions = models
+      .filter(model => model.length !== null && model.width !== null)
+      .map(model => ({ length: model.length!, width: model.width! }));
+    
+    if (dimensions.length === 0) return null;
+    
+    // اگر همه مدل‌ها ابعاد یکسان دارند
+    if (dimensions.length > 0 && dimensions.every(d => d.length === dimensions[0]?.length && d.width === dimensions[0]?.width)) {
+      return `${dimensions[0]?.length}×${dimensions[0]?.width} cm`;
+    }
+    
+    // اگر ابعاد متفاوت هستند، محدوده نمایش دهیم
+    const lengths = dimensions.map(d => d.length);
+    const widths = dimensions.map(d => d.width);
+    
+    const minLength = Math.min(...lengths);
+    const maxLength = Math.max(...lengths);
+    const minWidth = Math.min(...widths);
+    const maxWidth = Math.max(...widths);
+    
+    if (minLength === maxLength && minWidth === maxWidth) {
+      return `${minLength}×${minWidth} cm`;
+    }
+    
+    return `${minLength}-${maxLength}×${minWidth}-${maxWidth} cm`;
+  };
+
+  const getControllersList = (models: DeviceModel[]) => {
+    if (!models || models.length === 0) return null;
+    
+    const controllers = [...new Set(
+      models
+        .filter(model => model.controller && model.controller.trim() !== "")
+        .map(model => model.controller!)
+    )];
+    
+    if (controllers.length === 0) return null;
+    
+    return controllers.join(', ');
+  };
+
+  const getAccessoriesInfo = (accessories: Array<{id: number; name: string; brand?: string}>) => {
+    if (!accessories || accessories.length === 0) return null;
+    
+    return {
+      count: accessories.length,
+      list: accessories.map(acc => acc.brand ? `${acc.name} (${acc.brand})` : acc.name).join(', ')
+    };
+  };
+
   const formatWavelength = (wavelength: string | null) => {
     if (!wavelength) return null;
     
@@ -429,7 +490,7 @@ export default function ProductDetailPage() {
     const minPrice = device.models.length > 0 ? Math.min(...device.models.map(m => m.price ? parseFloat(m.price) : Infinity).filter(p => p !== Infinity)) : null;
     const maxPrice = device.models.length > 0 ? Math.max(...device.models.map(m => m.price ? parseFloat(m.price) : 0)) : null;
 
-    const structuredData = {
+    const productSchema = {
       "@context": "https://schema.org/",
       "@type": "Product",
       "name": device.name,
@@ -442,6 +503,7 @@ export default function ProductDetailPage() {
       "category": device.deviceType?.name,
       "sku": device.slug || device.id.toString(),
       "mpn": device.id.toString(),
+      "gtin": device.id.toString(),
       "offers": {
         "@type": "AggregateOffer",
         "priceCurrency": "IRR",
@@ -449,11 +511,15 @@ export default function ProductDetailPage() {
         "highPrice": maxPrice,
         "offerCount": device.models.length,
         "availability": "https://schema.org/InStock",
+        "itemCondition": "https://schema.org/NewCondition",
         "seller": {
           "@type": "Organization",
           "name": "شرکت دیجی لیزر",
-          "url": process.env.NEXT_PUBLIC_URL
-        }
+          "url": process.env.NEXT_PUBLIC_URL || "https://dglaser.ir",
+          "telephone": "+98-21-1234567",
+          "email": "info@dglaser.ir"
+        },
+        "priceValidUntil": new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       },
       "aggregateRating": {
         "@type": "AggregateRating",
@@ -477,16 +543,100 @@ export default function ProductDetailPage() {
           "@type": "PropertyValue",
           "name": "قدرت",
           "value": getPowerRange(device.models)
+        }] : []),
+        ...(getWorkingDimensionsRange(device.models) ? [{
+          "@type": "PropertyValue",
+          "name": "ابعاد کارگیری",
+          "value": getWorkingDimensionsRange(device.models)
+        }] : []),
+        ...(getControllersList(device.models) ? [{
+          "@type": "PropertyValue",
+          "name": "کنترلر",
+          "value": getControllersList(device.models)
+        }] : []),
+        ...(getAccessoriesInfo(device.accessories) ? [{
+          "@type": "PropertyValue",
+          "name": "تجهیزات همراه",
+          "value": `${getAccessoriesInfo(device.accessories)?.count} قطعه`
         }] : [])
       ],
       "manufacturer": {
         "@type": "Organization",
         "name": "دیجی لیزر",
-        "url": process.env.NEXT_PUBLIC_URL
-      }
+        "url": process.env.NEXT_PUBLIC_URL || "https://dglaser.ir",
+        "logo": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/logo.png`
+      },
+      "url": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/products/${device.slug}`,
+      "mainEntityOfPage": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/products/${device.slug}`,
+      "keywords": [device.name, device.type, device.deviceType?.name, "دستگاه لیزر", "دیجی لیزر"].filter(Boolean).join(", ")
     };
 
-    return JSON.stringify(structuredData);
+    // Add breadcrumb schema
+    const breadcrumbSchema = {
+      "@context": "https://schema.org/",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "خانه",
+          "item": process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "محصولات",
+          "item": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/products`
+        },
+        ...(device.deviceType ? [{
+          "@type": "ListItem",
+          "position": 3,
+          "name": device.deviceType.name,
+          "item": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/products?category=${device.deviceType.id}`
+        }] : []),
+        {
+          "@type": "ListItem",
+          "position": device.deviceType ? 4 : 3,
+          "name": device.name,
+          "item": `${process.env.NEXT_PUBLIC_URL || "https://dglaser.ir"}/products/${device.slug}`
+        }
+      ]
+    };
+
+    // Add FAQ schema for common questions
+    const faqSchema = {
+      "@context": "https://schema.org/",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": `قیمت ${device.name} چقدر است؟`,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": priceRange ? `قیمت ${device.name} ${priceRange} است. برای دریافت قیمت دقیق و مشاوره رایگان با ما تماس بگیرید.` : `برای دریافت قیمت ${device.name} و مشاوره رایگان با ما تماس بگیرید.`
+          }
+        },
+        {
+          "@type": "Question",
+          "name": `گارانتی ${device.name} چقدر است؟`,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": `تمامی محصولات دیجی لیزر دارای گارانتی معتبر و خدمات پس از فروش می‌باشند. برای اطلاعات دقیق گارانتی ${device.name} با ما تماس بگیرید.`
+          }
+        },
+        ...(getAccessoriesInfo(device.accessories) ? [{
+          "@type": "Question",
+          "name": `${device.name} چه تجهیزات همراهی دارد؟`,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": `این دستگاه شامل ${getAccessoriesInfo(device.accessories)?.count} قطعه تجهیز همراه است که برای عملکرد بهینه ضروری هستند.`
+          }
+        }] : [])
+      ]
+    };
+
+    const allSchemas = [productSchema, breadcrumbSchema, faqSchema];
+    return JSON.stringify(allSchemas);
   };
 
   // Generate meta description
@@ -495,7 +645,9 @@ export default function ProductDetailPage() {
     
     const specs = [];
     if (getPowerRange(device.models)) specs.push(`قدرت ${getPowerRange(device.models)}`);
+    if (getWorkingDimensionsRange(device.models)) specs.push(`ابعاد ${getWorkingDimensionsRange(device.models)}`);
     if (device.models.length > 0) specs.push(`${device.models.length} مدل مختلف`);
+    if (getAccessoriesInfo(device.accessories)) specs.push(`${getAccessoriesInfo(device.accessories)?.count} تجهیز همراه`);
     if (getPriceRange(device.models)) specs.push(`قیمت از ${getPriceRange(device.models)}`);
     
     return `${device.name} - ${device.type || 'دستگاه لیزر'} ${specs.join(' | ')} ✓ مشاوره رایگان ✓ گارانتی معتبر ✓ ارسال سریع`;
@@ -507,9 +659,47 @@ export default function ProductDetailPage() {
     
     const specs = [];
     if (getPowerRange(device.models)) specs.push(getPowerRange(device.models));
+    if (getWorkingDimensionsRange(device.models)) specs.push(getWorkingDimensionsRange(device.models));
     if (device.deviceType?.name) specs.push(device.deviceType.name);
     
     return `${device.name} ${specs.length > 0 ? `- ${specs.join(' ')}` : ''} | دیجی لیزر`;
+  };
+
+  // Generate comprehensive SEO meta tags
+  const generateSEOTags = () => {
+    if (!device) return null;
+
+    const title = generatePageTitle();
+    const description = generateMetaDescription();
+    const canonicalUrl = `${process.env.NEXT_PUBLIC_URL || 'https://dglaser.ir'}/products/${device.slug}`;
+    const mainImage = images.find(img => img !== '/placeholder-device.svg') || images[0];
+    
+    const keywords = [
+      device.name,
+      device.type || 'دستگاه لیزر',
+      device.deviceType?.name,
+      ...device.tags.map(tag => tag.tag.name),
+      'دیجی لیزر',
+      'لیزر',
+      'دستگاه لیزر',
+      'فروش دستگاه لیزر',
+      device.models.some(m => m.applications.length > 0) ? 'لیزر صنعتی' : '',
+      getPowerRange(device.models) ? `لیزر ${getPowerRange(device.models)}` : '',
+      'ایران',
+      'تهران'
+    ].filter(Boolean);
+
+    return {
+      title,
+      description,
+      canonicalUrl,
+      mainImage,
+      keywords: keywords.join(', '),
+      type: device.isSparepart ? 'spare-part' : 'laser-device',
+      availability: 'in-stock',
+      priceRange: getPriceRange(device.models),
+      brand: device.deviceType?.name || 'دیجی لیزر'
+    };
   };
 
   // Share functionality
@@ -536,6 +726,74 @@ export default function ProductDetailPage() {
       }
     }
   };
+
+  // Generate SEO tags and structured data
+  const seoTags = device ? generateSEOTags() : null;
+  const structuredData = device ? generateStructuredData() : null;
+  
+  useEffect(() => {
+    if (seoTags && typeof window !== 'undefined') {
+      document.title = seoTags.title;
+      
+      // Update meta description
+      const metaDescription = document.querySelector('meta[name="description"]');
+      if (metaDescription) {
+        metaDescription.setAttribute('content', seoTags.description);
+      } else {
+        const meta = document.createElement('meta');
+        meta.name = 'description';
+        meta.content = seoTags.description;
+        document.head.appendChild(meta);
+      }
+
+      // Update keywords
+      const metaKeywords = document.querySelector('meta[name="keywords"]');
+      if (metaKeywords) {
+        metaKeywords.setAttribute('content', seoTags.keywords);
+      } else {
+        const meta = document.createElement('meta');
+        meta.name = 'keywords';
+        meta.content = seoTags.keywords;
+        document.head.appendChild(meta);
+      }
+
+      // Update canonical URL
+      const canonicalLink = document.querySelector('link[rel="canonical"]');
+      if (canonicalLink) {
+        canonicalLink.setAttribute('href', seoTags.canonicalUrl);
+      } else {
+        const link = document.createElement('link');
+        link.rel = 'canonical';
+        link.href = seoTags.canonicalUrl;
+        document.head.appendChild(link);
+      }
+
+      // Update Open Graph tags
+      const ogTags = [
+        { property: 'og:title', content: seoTags.title },
+        { property: 'og:description', content: seoTags.description },
+        { property: 'og:url', content: seoTags.canonicalUrl },
+        { property: 'og:image', content: seoTags.mainImage },
+        { property: 'og:type', content: 'product' },
+        { property: 'og:site_name', content: 'دیجی لیزر' },
+        { property: 'og:locale', content: 'fa_IR' }
+      ];
+
+      ogTags.forEach(tag => {
+        if (tag.content) {
+          const existing = document.querySelector(`meta[property="${tag.property}"]`);
+          if (existing) {
+            existing.setAttribute('content', tag.content);
+          } else {
+            const meta = document.createElement('meta');
+            meta.setAttribute('property', tag.property);
+            meta.setAttribute('content', tag.content);
+            document.head.appendChild(meta);
+          }
+        }
+      });
+    }
+  }, [seoTags]);
 
   if (loading) {
     return (
@@ -578,12 +836,13 @@ export default function ProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      
       {/* Structured Data */}
-      {generateStructuredData() && (
+      {structuredData && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: generateStructuredData()!
+            __html: structuredData
           }}
         />
       )}
@@ -623,6 +882,17 @@ export default function ProductDetailPage() {
               deviceName={device.name}
               className="lg:max-w-none"
             />
+            {/* Hidden SEO Images for Schema */}
+            <div className="hidden">
+              {images.filter(img => img !== '/placeholder-device.svg').map((image, index) => (
+                <img 
+                  key={index}
+                  src={image}
+                  alt={`${device.name} - تصویر ${index + 1} - ${device.type || 'دستگاه لیزر'} - دیجی لیزر`}
+                  itemProp="image"
+                />
+              ))}
+            </div>
           </section>
 
           {/* Device Info */}
@@ -699,7 +969,9 @@ export default function ProductDetailPage() {
                   <div className="flex items-center space-x-2 space-x-reverse text-sm">
                     <Settings className="h-4 w-4 text-blue-500" />
                     <span className="text-muted-foreground">مدل‌ها:</span>
-                    <span className="font-medium">{device.models.length} مدل</span>
+                    {device.models.map((model) => (
+                      <span key={model.id} className="font-medium">{model.modelName}</span>
+                    ))}
                   </div>
                 )}
 
@@ -724,6 +996,30 @@ export default function ProductDetailPage() {
                     <Gauge className="h-4 w-4 text-green-500" />
                     <span className="text-muted-foreground">سرعت:</span>
                     <span className="font-medium">{getPerformanceRange(device.models)}</span>
+                  </div>
+                )}
+
+                {!device.isSparepart && getWorkingDimensionsRange(device.models) && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Ruler className="h-4 w-4 text-green-500" />
+                    <span className="text-muted-foreground">ابعاد کارگیری:</span>
+                    <span className="font-medium">{getWorkingDimensionsRange(device.models)}</span>
+                  </div>
+                )}
+
+                {!device.isSparepart && getControllersList(device.models) && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Settings className="h-4 w-4 text-blue-500" />
+                    <span className="text-muted-foreground">کنترلر:</span>
+                    <span className="font-medium">{getControllersList(device.models)}</span>
+                  </div>
+                )}
+
+                {getAccessoriesInfo(device.accessories) && (
+                  <div className="flex items-center space-x-2 space-x-reverse text-sm">
+                    <Package className="h-4 w-4 text-orange-500" />
+                    <span className="text-muted-foreground">تجهیزات همراه:</span>
+                    <span className="font-medium">{getAccessoriesInfo(device.accessories)?.count} قطعه</span>
                   </div>
                 )}
 
@@ -799,6 +1095,42 @@ export default function ProductDetailPage() {
                 </div>
               )}
 
+              {/* Accessories - تجهیزات همراه */}
+              {device.accessories && device.accessories.length > 0 && (
+                <div className="mb-8">
+                  <div className="flex items-center mb-6">
+                    <Package className="h-6 w-6 text-orange-500 ml-3" />
+                    <h3 className="text-2xl font-bold text-foreground">تجهیزات همراه</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {device.accessories.map((accessory, index) => (
+                      <Card key={accessory.id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300 border-l-4 border-l-orange-500">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-lg flex items-center">
+                                <Wrench className="h-5 w-5 text-orange-500 ml-2" />
+                                {accessory.name}
+                              </CardTitle>
+                              {accessory.brand && (
+                                <CardDescription className="mt-2 flex items-center">
+                                  <Factory className="h-4 w-4 ml-1" />
+                                  برند: {accessory.brand}
+                                </CardDescription>
+                              )}
+                            </div>
+                            <Badge variant="outline" className="text-xs">
+                              #{index + 1}
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                      </Card>
+                    ))}
+                  </div>
+                
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex space-x-4 space-x-reverse">
                 <Button 
@@ -809,9 +1141,7 @@ export default function ProductDetailPage() {
                   <Phone className="h-5 w-5 ml-2" />
                   درخواست قیمت
                 </Button>
-                <Button variant="outline" size="lg">
-                  <Heart className="h-5 w-5" />
-                </Button>
+                
                 <Button variant="outline" size="lg" onClick={handleShare}>
                   <Share2 className="h-5 w-5" />
                 </Button>
@@ -821,37 +1151,47 @@ export default function ProductDetailPage() {
         </div>
 
         {/* Device Details - Scroll-based Navigation */}
-        <div className="mt-12">
+        <main className="mt-12">
           {/* Navigation Links */}
-          <nav className="mb-8 border-b border-border">
-            <div className="flex space-x-8 space-x-reverse overflow-x-auto">
+          <nav className="mb-8 border-b border-border" aria-label="بخش‌های محتوا">
+            <div className="flex space-x-8 space-x-reverse overflow-x-auto" role="tablist">
               <button
                 onClick={() => document.getElementById('overview-section')?.scrollIntoView({ behavior: 'smooth' })}
                 className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                role="tab"
+                aria-label="رفتن به بخش بررسی کلی"
               >
                 بررسی کلی
               </button>
               <button
                 onClick={() => document.getElementById('models-section')?.scrollIntoView({ behavior: 'smooth' })}
                 className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                role="tab"
+                aria-label="رفتن به بخش مدل‌ها"
               >
                 مدل‌ها
               </button>
               <button
                 onClick={() => document.getElementById('specs-section')?.scrollIntoView({ behavior: 'smooth' })}
                 className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                role="tab"
+                aria-label="رفتن به بخش مشخصات فنی"
               >
                 مشخصات فنی
               </button>
               <button
                 onClick={() => document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth' })}
                 className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                role="tab"
+                aria-label="رفتن به بخش گالری"
               >
                 گالری
               </button>
               <button
                 onClick={() => document.getElementById('comments-section')?.scrollIntoView({ behavior: 'smooth' })}
                 className="whitespace-nowrap py-2 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                role="tab"
+                aria-label="رفتن به بخش نظرات"
               >
                 نظرات
               </button>
@@ -953,7 +1293,7 @@ export default function ProductDetailPage() {
                           {model.price && (
                             <div className="text-left">
                               <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-                                {parseFloat(model.price).toLocaleString('fa-IR')} تومان
+                                {parseFloat(model.price).toLocaleString('en-IR')} تومان
                               </div>
                             </div>
                           )}
@@ -981,6 +1321,22 @@ export default function ProductDetailPage() {
                             <div className="text-center p-3 bg-muted rounded-lg">
                               <div className="text-sm text-muted-foreground">نوع خنک‌کننده</div>
                               <div className="font-semibold">{model.coolingType}</div>
+                            </div>
+                          )}
+                          
+                          {model.controller && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <Settings className="h-5 w-5 text-blue-500 mx-auto mb-1" />
+                              <div className="text-sm text-muted-foreground">کنترلر</div>
+                              <div className="font-semibold">{model.controller}</div>
+                            </div>
+                          )}
+                          
+                          {(model.length !== null && model.width !== null) && (
+                            <div className="text-center p-3 bg-muted rounded-lg">
+                              <Ruler className="h-5 w-5 text-green-500 mx-auto mb-1" />
+                              <div className="text-sm text-muted-foreground">ابعاد کارگیری</div>
+                              <div className="font-semibold">{model.length}×{model.width} cm</div>
                             </div>
                           )}
                           
@@ -1189,6 +1545,8 @@ export default function ProductDetailPage() {
                                 {!device.isSparepart && <th className="text-right py-3 px-4">قدرت</th>}
                                 {!device.isSparepart && <th className="text-right py-3 px-4">نوع منبع</th>}
                                 {!device.isSparepart && <th className="text-right py-3 px-4">طول موج</th>}
+                                <th className="text-right py-3 px-4">کنترلر</th>
+                                <th className="text-right py-3 px-4">ابعاد کارگیری</th>
                                 <th className="text-right py-3 px-4">دما</th>
                                 <th className="text-right py-3 px-4">رطوبت</th>
                                 <th className="text-right py-3 px-4">قیمت</th>
@@ -1207,6 +1565,12 @@ export default function ProductDetailPage() {
                                   {!device.isSparepart && (
                                     <td className="py-3 px-4 text-right">{formatWavelength(model.laserWavelength) || '-'}</td>
                                   )}
+                                  <td className="py-3 px-4 text-right">{model.controller || '-'}</td>
+                                  <td className="py-3 px-4 text-right">
+                                    {(model.length !== null && model.width !== null) 
+                                      ? `${model.length}×${model.width} cm` 
+                                      : '-'}
+                                  </td>
                                   <td className="py-3 px-4 text-right">
                                     {(model.workTemperatureMin !== null && model.workTemperatureMax !== null) 
                                       ? `${model.workTemperatureMin}°C - ${model.workTemperatureMax}°C` 
@@ -1323,7 +1687,7 @@ export default function ProductDetailPage() {
               </Card>
             </section>
           </div>
-        </div>
+        </main>
       </div>
 
       {/* Image Modal */}

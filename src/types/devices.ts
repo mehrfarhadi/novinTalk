@@ -23,6 +23,7 @@ export interface Device {
   gallery?: Gallery;
   deviceType?: DeviceType;
   models?: DeviceModel[];
+  accessories?: DeviceAccessory[];              // تجهیزات همراه
   deviceGallery?: DeviceGallery[];
   tags?: DeviceTagRelation[];
 }
@@ -58,6 +59,9 @@ export interface DeviceModel {
   laserWavelength?: string;
   coolingType?: string;
   additionalSpecs?: string;
+  length?: number;                              // طول کارگیری در سانتیمتر
+  width?: number;                               // عرض کارگیری در سانتیمتر
+  controller?: string;                          // کنترلر دستگاه
   createdAt: string;
   updatedAt: string;
   device?: Device;
@@ -138,6 +142,16 @@ export interface DeviceModelApplication {
   deviceModel?: DeviceModel;
 }
 
+export interface DeviceAccessory {
+  id: number;
+  deviceId: number;                             // Changed from modelId to deviceId
+  name: string;                                 // نام تجهیز
+  brand?: string;                               // برند تجهیز
+  createdAt: string;
+  updatedAt: string;
+  device?: Device;                              // Changed from model to device
+}
+
 // Create/Update DTOs
 export interface CreateDeviceData {
   name: string;
@@ -152,6 +166,10 @@ export interface CreateDeviceData {
   categoryId?: number;
   galleryId?: number;
   deviceTypeId?: number;
+  accessories?: Array<{                         // تجهیزات همراه
+    name: string;
+    brand?: string;
+  }>;
   tagIds?: number[];
   isSparepart?: boolean;
 }
@@ -169,6 +187,9 @@ export interface CreateDeviceModelData {
   laserWavelength?: string;
   coolingType?: string;
   additionalSpecs?: string;
+  length?: number;                              // طول کارگیری در سانتیمتر
+  width?: number;                               // عرض کارگیری در سانتیمتر
+  controller?: string;                          // کنترلر دستگاه
   maxSpeedMeterPerMin?: number;
   maxAcceleration?: string;
   applications?: string[];
@@ -334,4 +355,8 @@ export interface DeviceFormData {
   deviceTypeId: string;
   tagIds: number[];
   isSparepart: boolean;
+  accessories: Array<{
+    name: string;
+    brand: string;
+  }>;
 } 

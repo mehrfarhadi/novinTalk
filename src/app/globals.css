@@ -100,8 +100,8 @@
 
 /* Persian Font - YekanBakh */
 @font-face {
-  font-family: 'YekanBakh';
-  src: url('/fonts/Yekan.ttf') format('truetype');
+  font-family: 'iransansx';
+  src: url('/fonts/IRANSansX-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -209,19 +209,7 @@ body {
 .ProseMirror a:hover {
   color: #2563eb;
 }
-
-.ProseMirror img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.5rem;
-  margin: 1rem 0;
-}
-
-.ProseMirror table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 1rem 0;
-}
+درخواست قیمت
 
 .ProseMirror th,
 .ProseMirror td {

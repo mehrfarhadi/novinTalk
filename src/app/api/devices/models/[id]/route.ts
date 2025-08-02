@@ -21,6 +21,9 @@ export async function PUT(
       laserWavelength,
       coolingType,
       additionalSpecs,
+      length,
+      width,
+      controller,
       maxSpeedMeterPerMin,
       maxAcceleration,
       applications = [],
@@ -60,6 +63,9 @@ export async function PUT(
         laserWavelength,
         coolingType,
         additionalSpecs,
+        length: length ? parseFloat(length) : null,
+        width: width ? parseFloat(width) : null,
+        controller,
         // Update applications
         applications: {
           deleteMany: {},

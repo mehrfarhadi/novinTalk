@@ -171,6 +171,8 @@ model Product {
   slug            String?                         @unique
   userId          String
   categoryId      Int
+  length          Float?                          // طول در سانتیمتر
+  width           Float?                          // عرض در سانتیمتر
   createdAt       DateTime                        @default(now())
   updatedAt       DateTime                        @updatedAt
   comments        Comment[]
@@ -340,6 +342,7 @@ model Device {
   isSparepart   Boolean             @default(false)
   deviceGallery DeviceGallery[]
   models        DeviceModel[]
+  accessories   DeviceAccessory[]   // تجهیزات همراه
   tags          DeviceTagRelation[]
   category      DeviceCategory?     @relation(fields: [categoryId], references: [id])
   deviceType    DeviceType?         @relation(fields: [deviceTypeId], references: [id])
@@ -374,6 +377,9 @@ model DeviceModel {
   laserWavelength      String?
   coolingType          String?
   additionalSpecs      String?
+  length               Float?                   // طول کارگیری در سانتیمتر
+  width                Float?                   // عرض کارگیری در سانتیمتر
+  controller           String?                  // کنترلر دستگاه
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   powerWatt            Int?
@@ -471,6 +477,18 @@ model DeviceModelApplication {
   deviceModel   DeviceModel @relation(fields: [deviceModelId], references: [id], onDelete: Cascade)
 
   @@map("device_model_applications")
+}
+
+model DeviceAccessory {
+  id          Int      @id @default(autoincrement())
+  deviceId    Int      // Changed from modelId to deviceId
+  name        String   // نام تجهیز
+  brand       String?  // برند تجهیز
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  device      Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade) // Changed from model to device
+
+  @@map("device_accessories")
 }
 
 model Gallery {

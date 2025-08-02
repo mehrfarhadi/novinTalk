@@ -70,6 +70,7 @@ export async function GET(
             },
             orderBy: { createdAt: 'desc' }
           },
+          accessories: true,
           tags: {
             include: {
               tag: true
@@ -120,6 +121,7 @@ export async function GET(
             },
             orderBy: { createdAt: 'desc' }
           },
+          accessories: true,
           tags: {
             include: {
               tag: true
@@ -153,7 +155,7 @@ export async function PUT(
   try {
     const slugOrId = params.slug;
     const body = await request.json();
-    const { name, type, description, weight, length, width, height, voltage, image, categoryId, galleryId, deviceTypeId, tagIds, isSparepart } = body;
+    const { name, type, description, weight, length, width, height, voltage, image, categoryId, galleryId, deviceTypeId, tagIds, accessories = [], isSparepart } = body;
 
     // Validation
     if (!name || !type) {
@@ -223,6 +225,14 @@ export async function PUT(
         galleryId: galleryId && galleryId !== "none" ? parseInt(galleryId) : null,
         deviceTypeId: deviceTypeId ? parseInt(deviceTypeId) : null,
         isSparepart: isSparepart || false,
+        // Update accessories
+        accessories: {
+          deleteMany: {},
+          create: accessories.map((acc: any) => ({
+            name: acc.name,
+            brand: acc.brand || null
+          }))
+        },
         // Update tags
         tags: {
           deleteMany: {},
@@ -242,6 +252,7 @@ export async function PUT(
             }
           }
         },
+        accessories: true,
         models: {
           include: {
             applications: true,
