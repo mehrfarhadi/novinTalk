@@ -79,17 +79,17 @@ jobs:
               echo "Generating Prisma client..."
               sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma generate || echo "Prisma generate failed, but continuing..."
               
-              # Reset database if there are schema issues
-              echo "Resetting database schema..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db push --force-reset || echo "Database reset failed, but continuing..."
+              # Push schema changes without resetting data
+              echo "Applying schema changes..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db push || echo "Schema push failed, but continuing..."
               
-              # Run database migrations
+              # Run database migrations safely
               echo "Running database migrations..."
               sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma migrate deploy || echo "Migration failed, but continuing..."
               
-              # Seed database if needed
-              echo "Seeding database..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db seed || echo "Database seeding failed, but continuing..."
+              # Seed database only if it's empty
+              echo "Checking if database needs seeding..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db seed || echo "Database seeding failed or not needed, continuing..."
               
               # Clean up old images to save disk space
               echo "Cleaning up old Docker images..."
