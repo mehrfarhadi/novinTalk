@@ -20,6 +20,7 @@ COPY . .
 
 # تولید Prisma client
 RUN npx prisma generate
+RUN npx prisma db push
 
 # تعریف متغیرهای محیطی برای build
 ENV SKIP_ENV_VALIDATION=1
