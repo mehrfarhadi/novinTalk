@@ -50,9 +50,9 @@ RUN mkdir -p /app/public/uploads && \
     chown -R nextjs:nodejs /app/public/uploads && \
     chmod -R 755 /app/public/uploads
 
-# تنظیم permissions برای Prisma
-RUN chown -R nextjs:nodejs /app/node_modules/.prisma && \
-    chmod -R 755 /app/node_modules/.prisma
+# تنظیم permissions برای Prisma و کل node_modules
+RUN chown -R nextjs:nodejs /app/node_modules && \
+    chmod -R 755 /app/node_modules
 
 # کپی و تنظیم entrypoint قبل از تغییر کاربر
 COPY ./entrypoint.sh /entrypoint.sh

@@ -75,13 +75,17 @@ jobs:
             if sudo docker-compose -f /opt/novintalk/docker-compose.yml ps | grep -q "Up"; then
               echo "Container is running, proceeding with database setup..."
               
-              # Fix permissions first
-              echo "Fixing permissions..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
+              # Run Prisma commands as root to avoid permission issues
+              echo "Setting up Prisma with proper permissions..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
               
-              # Generate Prisma client with proper permissions
+              # Generate Prisma client as root
               echo "Generating Prisma client..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma generate || echo "Prisma generate failed, but continuing..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk npx prisma generate || echo "Prisma generate failed, but continuing..."
+              
+              # Fix permissions after generation
+              echo "Fixing permissions after generation..."
+              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
               
               # Push schema changes without resetting data
               echo "Applying schema changes..."
