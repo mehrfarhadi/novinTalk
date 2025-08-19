@@ -47,74 +47,86 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
-          script_stop: true
+          # forward needed env vars to the remote shell
+          envs: IMAGE_NAME,GITHUB_REPOSITORY_OWNER,GITHUB_ACTOR,GITHUB_TOKEN
           script: |
-            set -euo pipefail
-
+            # POSIX sh compatible
+            set -eu
+      
+            # defaults if not passed via envs
+            IMAGE_NAME="${IMAGE_NAME:-novintalk}"
+            OWNER="${GITHUB_REPOSITORY_OWNER:-mehrfarhadi}"
+            ACTOR="${GITHUB_ACTOR:-${OWNER}}"
+            TOKEN="${GITHUB_TOKEN:-}"
+      
+            # lowercase owner for ghcr path
+            OWNER_LC=$(printf "%s" "$OWNER" | tr '[:upper:]' '[:lower:]')
+            IMAGE_ID="ghcr.io/${OWNER_LC}/${IMAGE_NAME}"
+      
             echo "==> Ensure Docker is running"
             if ! sudo systemctl is-active --quiet docker; then
               sudo systemctl start docker
             fi
-
-            echo "==> Verify Docker daemon"
-            for i in {1..20}; do
+      
+            echo "==> Wait for Docker daemon"
+            i=0
+            while [ $i -lt 20 ]; do
               if sudo docker info >/dev/null 2>&1; then break; fi
+              i=$((i+1))
               sleep 1
             done
             sudo docker info >/dev/null
-
-            echo "==> Ensure Docker Compose v2 exists"
+      
+            echo "==> Check Docker Compose v2"
             if ! docker compose version >/dev/null 2>&1; then
-              echo "ERROR: Docker Compose v2 missing. Install docker-compose-plugin on server."
+              echo "ERROR: Docker Compose v2 missing on server. Install docker-compose-plugin."
               exit 1
             fi
-
-            echo "==> Login to GHCR on server"
-            echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-            echo "==> Pull latest image"
-            IMAGE_ID=ghcr.io/${{ github.repository_owner }}/$IMAGE_NAME
-            IMAGE_ID=$(echo "$IMAGE_ID" | tr '[:upper:]' '[:lower:]')
+      
+            echo "==> Login to GHCR"
+            if [ -z "$TOKEN" ]; then
+              echo "ERROR: GITHUB_TOKEN not provided to remote. Add it to 'envs:' and ensure it's in env."
+              exit 1
+            fi
+            echo "$TOKEN" | sudo docker login ghcr.io -u "$ACTOR" --password-stdin
+      
+            echo "==> Pull latest image: $IMAGE_ID:latest"
             sudo docker pull "$IMAGE_ID:latest"
-
-            echo "==> Ensure external network (if your compose expects it)"
+      
+            echo "==> Ensure external network"
             sudo docker network create novintalk-network || true
-
+      
             echo "==> Compose down (remove orphans)"
             sudo docker compose -f /opt/novintalk/docker-compose.yml down --remove-orphans || true
-
+      
             echo "==> Compose up (force recreate)"
-            # (Optional) remove obsolete 'version:' key in compose v2 if warning appears
+            # Optional: remove obsolete 'version:' key if your Compose warns about it:
             # sudo sed -i '/^version:/d' /opt/novintalk/docker-compose.yml
             sudo docker compose -f /opt/novintalk/docker-compose.yml up -d --force-recreate --remove-orphans
-
-            echo "==> Wait for containers"
+      
+            echo "==> Wait a bit, then show status"
             sleep 10
             sudo docker compose -f /opt/novintalk/docker-compose.yml ps
-
-            echo "==> Run Prisma tasks (service name must match compose)"
-            # Adjust 'novintalk' below if your service name differs
+      
+            # If your service name is not 'novintalk', change it below
+            SERVICE_NAME="novintalk"
             if sudo docker compose -f /opt/novintalk/docker-compose.yml ps | grep -q "Up"; then
-              # Fix permissions (if needed)
-              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk \
-                sh -lc 'chown -R nextjs:nodejs /app/node_modules/.prisma || true'
-
-              # Generate client
-              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma generate || true
-
-              # Apply schema (non-destructive)
-              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db push || true
-
-              # Run migrations
-              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma migrate deploy || true
-
-              echo "==> Clean up old images"
+              echo "==> Prisma tasks"
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T --user root "$SERVICE_NAME" sh -lc '
+                chown -R nextjs:nodejs /app/node_modules/.prisma || true
+              '
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma generate || true
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma db push || true
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma migrate deploy || true
+      
+              echo "==> Cleanup"
               sudo docker image prune -f || true
               sudo docker system prune -f --volumes || true
-
+      
               echo "==> Deployment completed ✅"
             else
               echo "ERROR: Containers not running"
               sudo docker compose -f /opt/novintalk/docker-compose.yml logs || true
               exit 1
             fi
+      
