@@ -2,10 +2,8 @@ name: Novintalk Building and Deployment
 
 on:
   push:
-    branches:
-      - master
-    tags:
-      - v*
+    branches: [ master ]
+    tags: [ v* ]
 
 env:
   IMAGE_NAME: novintalk
@@ -14,95 +12,122 @@ jobs:
   backend_build_and_deploy:
     runs-on: ubuntu-latest
     permissions:
-      packages: write
       contents: read
+      packages: write   # needed to push to ghcr.io
 
     steps:
       - uses: actions/checkout@v3
 
+      # Optional: use the official Buildx action for reliability/caching
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build Image
-        run: docker build . --file Dockerfile --tag $IMAGE_NAME --label "runnumber=${GITHUB_RUN_ID}"
+        run: |
+          docker build . \
+            --file Dockerfile \
+            --tag $IMAGE_NAME \
+            --label "runnumber=${GITHUB_RUN_ID}"
 
-      - name: Login Docker Registry
-        # This is where you will update the PAT to GITHUB_TOKEN
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u $ --password-stdin
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Push Image
+      - name: Push Image (latest)
         run: |
           IMAGE_ID=ghcr.io/${{ github.repository_owner }}/$IMAGE_NAME
-          # Change all uppercase to lowercase
-          IMAGE_ID=$(echo $IMAGE_ID | tr '[A-Z]' '[a-z]')
-          # Strip git ref prefix from version
-          VERSION=$(echo "${{ github.ref }}" | sed -e 's,.*/\(.*\),\1,')
-          # Strip "v" prefix from tag name
-          [[ "${{ github.ref }}" == "refs/tags/"* ]] && VERSION=$(echo $VERSION | sed -e 's/^v//')
-          # Use Docker `latest` tag convention
-          [ "$VERSION" == "master" ] && VERSION=latest
-          echo IMAGE_ID=$IMAGE_ID
-          echo VERSION=latest
+          IMAGE_ID=$(echo "$IMAGE_ID" | tr '[:upper:]' '[:lower:]')
           docker tag $IMAGE_NAME $IMAGE_ID:latest
           docker push $IMAGE_ID:latest
-      - name: Deploy Image
-        uses: appleboy/ssh-action@master
+          echo "Pushed $IMAGE_ID:latest"
 
+      - name: Deploy Image (SSH)
+        uses: appleboy/ssh-action@master
+        env:
+          # Define env vars in the runner so they can be forwarded
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          IMAGE_NAME: novintalk
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USER }}
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
+          # Forward these envs to the remote session
+          envs: GITHUB_TOKEN,GITHUB_REPOSITORY_OWNER,GITHUB_ACTOR,IMAGE_NAME
           script: |
-            echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u $ --password-stdin
-            sudo docker pull ghcr.io/mehrfarhadi/novintalk:latest
-            
-            # Stop and remove existing containers first
-            echo "Stopping existing containers..."
-            sudo docker-compose -f /opt/novintalk/docker-compose.yml down --remove-orphans || true
-            
-            # Clean up any problematic containers
-            echo "Cleaning up containers..."
-            sudo docker container prune -f || true
-            
-            # Start containers with fresh state
-            echo "Starting containers..."
-            sudo docker-compose -f /opt/novintalk/docker-compose.yml up -d --force-recreate --remove-orphans
-            
-            # Wait for container to be ready
-            echo "Waiting for container to be ready..."
+            set -eu
+
+            IMAGE_NAME="${IMAGE_NAME:-novintalk}"
+            OWNER="${GITHUB_REPOSITORY_OWNER:-mehrfarhadi}"
+            ACTOR="${GITHUB_ACTOR:-$OWNER}"
+            TOKEN="${GITHUB_TOKEN:-}"
+
+            OWNER_LC=$(printf "%s" "$OWNER" | tr '[:upper:]' '[:lower:]')
+            IMAGE_ID="ghcr.io/${OWNER_LC}/${IMAGE_NAME}"
+
+            echo "==> Ensure Docker is running"
+            if ! sudo systemctl is-active --quiet docker; then
+              sudo systemctl start docker
+            fi
+
+            echo "==> Wait for Docker daemon"
+            i=0
+            while [ $i -lt 20 ]; do
+              if sudo docker info >/dev/null 2>&1; then break; fi
+              i=$((i+1))
+              sleep 1
+            done
+            sudo docker info >/dev/null
+
+            echo "==> Check Docker Compose v2"
+            if ! docker compose version >/dev/null 2>&1; then
+              echo "ERROR: Docker Compose v2 missing on server. Install docker-compose-plugin."
+              exit 1
+            fi
+
+            echo "==> Login to GHCR"
+            if [ -z "$TOKEN" ]; then
+              echo "ERROR: GITHUB_TOKEN not provided to remote."
+              exit 1
+            fi
+            echo "$TOKEN" | sudo docker login ghcr.io -u "$ACTOR" --password-stdin
+
+            echo "==> Pull latest image: $IMAGE_ID:latest"
+            sudo docker pull "$IMAGE_ID:latest"
+
+            echo "==> Ensure external network"
+            sudo docker network create novintalk-network || true
+
+            echo "==> Compose down (remove orphans)"
+            sudo docker compose -f /opt/novintalk/docker-compose.yml down --remove-orphans || true
+
+            echo "==> Compose up (force recreate)"
+            # Optional: clean 'version:' key if Compose v2 warns:
+            # sudo sed -i '/^version:/d' /opt/novintalk/docker-compose.yml
+            sudo docker compose -f /opt/novintalk/docker-compose.yml up -d --force-recreate --remove-orphans
+
+            echo "==> Wait then show status"
             sleep 10
-            
-            # Check if container is running
-            echo "Checking container status..."
-            if sudo docker-compose -f /opt/novintalk/docker-compose.yml ps | grep -q "Up"; then
-              echo "Container is running, proceeding with database setup..."
-              
-              # Run Prisma commands as root to avoid permission issues
-              echo "Setting up Prisma with proper permissions..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
-              
-              # Generate Prisma client as root
-              echo "Generating Prisma client..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk npx prisma generate || echo "Prisma generate failed, but continuing..."
-              
-              # Fix permissions after generation
-              echo "Fixing permissions after generation..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T --user root novintalk chown -R nextjs:nodejs /app/node_modules/.prisma || echo "Permission fix failed, but continuing..."
-              
-              # Push schema changes without resetting data
-              echo "Applying schema changes..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma db push || echo "Schema push failed, but continuing..."
-              
-              # Run database migrations safely
-              echo "Running database migrations..."
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml exec -T novintalk npx prisma migrate deploy || echo "Migration failed, but continuing..."
-              
-              # Clean up old images to save disk space
-              echo "Cleaning up old Docker images..."
-              sudo docker image prune -f
-              sudo docker system prune -f --volumes
-              
-              echo "Deployment completed successfully!"
+            sudo docker compose -f /opt/novintalk/docker-compose.yml ps
+
+            SERVICE_NAME="novintalk"  # change if different
+            if sudo docker compose -f /opt/novintalk/docker-compose.yml ps | grep -q "Up"; then
+              echo "==> Prisma tasks"
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T --user root "$SERVICE_NAME" sh -lc '
+                chown -R nextjs:nodejs /app/node_modules/.prisma || true
+              '
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma generate || true
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma db push || true
+              sudo docker compose -f /opt/novintalk/docker-compose.yml exec -T "$SERVICE_NAME" npx prisma migrate deploy || true
+
+              echo "==> Cleanup"
+              sudo docker image prune -f || true
+              sudo docker system prune -f --volumes || true
+
+              echo "==> Deployment completed ✅"
             else
-              echo "ERROR: Container failed to start properly"
-              sudo docker-compose -f /opt/novintalk/docker-compose.yml logs
+              echo "ERROR: Containers not running"
+              sudo docker compose -f /opt/novintalk/docker-compose.yml logs || true
               exit 1
             fi
