@@ -18,8 +18,8 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        'yekan': ['YekanBakh'],
-        'sans': ['YekanBakh'],
+        'ravi': ['RaviFaNum', 'sans-serif'],
+        'sans': ['RaviFaNum', 'sans-serif'],
       },
       typography: {
         DEFAULT: {
@@ -119,11 +119,16 @@ module.exports = {
             boxShadow: "0 0 0 10px rgba(239, 68, 68, 0)",
           },
         },
+        "fadeIn": {
+          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "pulse-red": "pulse-red 2s infinite",
+        "fadeIn": "fadeIn 0.3s ease-out",
       },
     },
   },

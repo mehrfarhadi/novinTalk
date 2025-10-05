@@ -145,16 +145,16 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 export async function fetchArticles(
-  searchQuery: string = '', 
+  searchQuery: string = '',
   categoryId: number | null = null,
-  page: number = 1, 
+  page: number = 1,
   pageSize: number = 12
 ): Promise<ArticlesResponse> {
   const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
 
   try {
     const queryParams = new URLSearchParams();
-    
+
     // Add pagination
     queryParams.append('pagination[page]', page.toString());
     queryParams.append('pagination[pageSize]', pageSize.toString());
@@ -191,6 +191,25 @@ export async function fetchArticles(
 
     const data = await response.json();
     console.log('Articles fetched successfully:', data.data?.length || 0, 'articles');
+
+    // Fetch view counts for all articles
+    try {
+      const viewsData = await getAllArticleViews();
+      const viewsMap = new Map(
+        viewsData.viewsByArticle.map(v => [v.slug, v.viewCount])
+      );
+
+      // Add viewCount to each article
+      if (data.data) {
+        data.data = data.data.map((article: Article) => ({
+          ...article,
+          viewCount: viewsMap.get(article.slug) || 0,
+        }));
+      }
+    } catch (error) {
+      console.error('Error fetching view counts:', error);
+    }
+
     return data;
   } catch (error) {
     console.error('Error fetching articles:', error);
@@ -348,31 +367,71 @@ export async function fetchArticleWithBlocks(slug: string): Promise<Article | nu
   }
 }
 
-// Log article view
-export async function logArticleView(articleId: number): Promise<void> {
-  const apiUrl = process.env.NEXT_PUBLIC_STRAPI_API_URL || 'https://strapi.dglaser.ir';
-
+// Log article view - استفاده از API داخلی برای ذخیره در دیتابیس Prisma
+export async function logArticleView(articleId: number, slug: string): Promise<void> {
   try {
-    const updateResponse = await fetch(`${apiUrl}/api/articles/${articleId}`, {
-      method: 'PUT',
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const response = await fetch(`${baseUrl}/api/articles/${slug}/view`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        data: {
-          viewCount: 1,
-        },
-      }),
+      body: JSON.stringify({ articleId }),
       signal: AbortSignal.timeout(5000)
     });
 
-    if (updateResponse.ok) {
+    if (response.ok) {
       console.log(`Article ${articleId} view logged successfully`);
     } else {
-      console.log(`Failed to log view for article ${articleId}: ${updateResponse.status}`);
+      console.log(`Failed to log view for article ${articleId}: ${response.status}`);
     }
   } catch (error) {
     console.error('Error logging article view:', error);
+  }
+}
+
+// دریافت تعداد بازدید یک مقاله
+export async function getArticleViewCount(slug: string): Promise<number> {
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const response = await fetch(`${baseUrl}/api/articles/stats?slug=${slug}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data.viewCount || 0;
+    }
+
+    return 0;
+  } catch (error) {
+    console.error('Error fetching view count:', error);
+    return 0;
+  }
+}
+
+// دریافت تمام آمار بازدیدها
+export async function getAllArticleViews(): Promise<{
+  totalViews: number;
+  viewsByArticle: Array<{ slug: string; articleId: number; viewCount: number }>;
+}> {
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const response = await fetch(`${baseUrl}/api/articles/stats`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data;
+    }
+
+    return { totalViews: 0, viewsByArticle: [] };
+  } catch (error) {
+    console.error('Error fetching all article views:', error);
+    return { totalViews: 0, viewsByArticle: [] };
   }
 }
 
@@ -392,7 +451,7 @@ export async function fetchSiteStats(): Promise<SiteStats> {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000)
     });
-    
+
     let totalArticles = 0;
     if (articlesResponse.ok) {
       const articlesData = await articlesResponse.json();
@@ -404,17 +463,26 @@ export async function fetchSiteStats(): Promise<SiteStats> {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000)
     });
-    
+
     let totalCategories = 0;
     if (categoriesResponse.ok) {
       const categoriesData = await categoriesResponse.json();
       totalCategories = categoriesData.meta?.pagination?.total || 0;
     }
 
+    // Fetch total views from our local database
+    let totalViews = 0;
+    try {
+      const viewsData = await getAllArticleViews();
+      totalViews = viewsData.totalViews;
+    } catch (error) {
+      console.error('Error fetching views:', error);
+    }
+
     return {
       totalArticles,
       totalAuthors: totalCategories,
-      totalViews: 0,
+      totalViews,
     };
   } catch (error) {
     console.error('Error fetching site stats:', error);

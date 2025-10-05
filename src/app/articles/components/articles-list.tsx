@@ -126,17 +126,17 @@ export default function ArticlesList({
   return (
     <div className="space-y-8">
       {/* Search and Filter Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row gap-4">
           {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1">
             <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             <Input
               type="text"
               placeholder="جستجو در مقالات..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pr-10 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-primary"
+              className="pr-10"
             />
           </div>
 
@@ -146,7 +146,7 @@ export default function ArticlesList({
             onValueChange={handleCategoryChange}
             disabled={categories.length === 0}
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[200px]">
               <SelectValue placeholder="انتخاب دسته‌بندی" />
             </SelectTrigger>
             <SelectContent>
@@ -162,16 +162,16 @@ export default function ArticlesList({
 
         {/* Results Info */}
         {articlesData?.meta?.pagination && (
-          <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+          <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">
             نمایش {((currentPage - 1) * 12) + 1} تا {Math.min(currentPage * 12, articlesData.meta.pagination.total)} از {articlesData.meta.pagination.total} مقاله
             {debouncedSearchQuery && (
-              <span className="mr-2">
-                برای "{debouncedSearchQuery}"
+              <span className="mr-2 text-primary">
+                • "{debouncedSearchQuery}"
               </span>
             )}
             {selectedCategory && (
-              <span className="mr-2">
-                در دسته‌بندی انتخاب شده
+              <span className="mr-2 text-primary">
+                • دسته‌بندی انتخاب شده
               </span>
             )}
           </div>
@@ -180,16 +180,16 @@ export default function ArticlesList({
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex justify-center items-center py-12">
-          <div className="flex items-center space-x-2 space-x-reverse">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        <div className="flex justify-center items-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
             <span className="text-gray-600 dark:text-gray-400">در حال بارگذاری مقالات...</span>
           </div>
         </div>
       )}
 
       {/* Articles Grid */}
-      {!isLoading && articlesData?.data && (
+      {!isLoading && articlesData?.data && articlesData.data.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {articlesData.data.map((article) => (
             <ArticleCard key={article.id} article={article} />
@@ -199,12 +199,18 @@ export default function ArticlesList({
 
       {/* No Results */}
       {!isLoading && articlesData?.data && articlesData.data.length === 0 && (
-        <div className="text-center py-12">
-          <div className="text-gray-500 dark:text-gray-400">
-            <p className="text-lg mb-2">مقاله‌ای یافت نشد</p>
-            <p className="text-sm">
-              {debouncedSearchQuery ? `برای "${debouncedSearchQuery}"` : ''}
-              {selectedCategory ? 'در دسته‌بندی انتخاب شده' : ''}
+        <div className="text-center py-20">
+          <div className="max-w-md mx-auto">
+            <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+              <Search className="w-10 h-10 text-gray-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+              مقاله‌ای یافت نشد
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400">
+              {debouncedSearchQuery && `نتیجه‌ای برای "${debouncedSearchQuery}" `}
+              {selectedCategory && 'در دسته‌بندی انتخاب شده '}
+              یافت نشد
             </p>
           </div>
         </div>
@@ -212,7 +218,7 @@ export default function ArticlesList({
 
       {/* Pagination */}
       {!isLoading && articlesData?.meta?.pagination && articlesData.meta.pagination.pageCount > 1 && (
-        <div className="flex justify-center">
+        <div className="flex justify-center pt-4">
           <Pagination
             currentPage={currentPage}
             totalPages={articlesData.meta.pagination.pageCount}

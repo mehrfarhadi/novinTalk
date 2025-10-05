@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useTheme } from "next-themes";
 import { LayoutDashboard, Users, FileText, Settings, Shield, MessageSquare, MapPin, Tag, Layers, Building2, Smartphone, Image } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

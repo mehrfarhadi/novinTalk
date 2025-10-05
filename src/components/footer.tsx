@@ -45,14 +45,16 @@ export function Footer() {
             transition={{ duration: 0.6 }}
             className="space-y-4"
           >
-            <div className="flex items-center space-x-3 space-x-reverse">
-              <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">ن</span>
+            <div className="space-y-3">
+              <div className="relative w-40 h-12">
+                <Image
+                  src="/logo2.png"
+                  alt="دیجی لیزر"
+                  fill
+                  className="object-contain"
+                />
               </div>
-              <div>
-                <h3 className="text-xl font-bold">دیجی لیزر</h3>
-                <p className="text-slate-300 text-sm">دستگاه‌های لیزر و تجهیزات صنعتی</p>
-              </div>
+              <p className="text-slate-300 text-sm">دستگاه‌های لیزر و تجهیزات صنعتی</p>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">
               مرجع تخصصی فروش دستگاه‌های لیزر، برش لیزر، حکاکی لیزر و تجهیزات صنعتی با بهترین قیمت و کیفیت.

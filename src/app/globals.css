@@ -62,11 +62,12 @@
 @layer base {
   * {
     @apply border-border;
-    font-family: 'YekanBakh' !important;
+    font-family: 'RaviFaNum', sans-serif !important;
+    -webkit-font-feature-settings: "ss02" 1;
+    font-feature-settings: "ss02" 1;
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
@@ -77,19 +78,25 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
   }
-  
+
   .line-clamp-2 {
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  
+
   .line-clamp-3 {
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+
+  .font-ravi {
+    font-family: 'RaviFaNum', sans-serif !important;
+    -webkit-font-feature-settings: "ss02" 1;
+    font-feature-settings: "ss02" 1;
   }
 }
 
@@ -107,8 +114,75 @@
   font-display: swap;
 }
 
+/* RaviFaNum Font Family */
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Thin.ttf') format('truetype');
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/RaviFaNum-ExtraBlack.ttf') format('truetype');
+  font-weight: 950;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
-  font-family: 'YekanBakh';
+  font-family: 'RaviFaNum', sans-serif;
+  -webkit-font-feature-settings: "ss02" 1;
+  font-feature-settings: "ss02" 1;
 }
 
 /* TipTap Editor Styles */
@@ -181,7 +255,7 @@ body {
   background-color: #f3f4f6;
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
-  font-family: 'YekanBakh';
+  font-family: 'RaviFaNum', sans-serif;
   font-size: 0.875rem;
 }
 

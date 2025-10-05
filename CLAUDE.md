@@ -9,7 +9,7 @@ This is a T3 Stack application (Next.js 14) for a Persian laser equipment e-comm
 - **Frontend**: Next.js 14 with App Router, React 18, TypeScript
 - **Backend**: tRPC for type-safe APIs, Next.js API routes
 - **Database**: PostgreSQL with Prisma ORM  
-- **Authentication**: NextAuth.js with Discord provider
+- **Authentication**: NextAuth.js with credentials provider (username/password)
 - **Styling**: Tailwind CSS with Radix UI components
 - **Content**: Rich text editing with TipTap
 - **State Management**: TanStack Query for server state
@@ -82,10 +82,11 @@ The application has a complex schema for managing laser equipment with these mai
 - **SEO Optimization**: Comprehensive metadata and structured data
 
 ### Authentication Flow
-- NextAuth.js handles authentication
+- NextAuth.js handles authentication with credentials provider (bcryptjs for password hashing)
 - Role-based access with `isSuperAdmin` flag
-- Permission system for granular data access control
-- Middleware protection for admin routes
+- Permission system for granular data access control (canRead, canWrite, canDelete, canCreate)
+- Middleware protection for admin routes in [src/middleware.ts](src/middleware.ts)
+- Session stored as JWT with 30-day expiry
 
 ### API Patterns
 - REST APIs in `/src/app/api/` for external integrations
@@ -110,6 +111,16 @@ npx prisma migrate dev --name descriptive_name
 - Use the custom ImageUpload component for file management
 - Support both images and videos in galleries
 
+### Typography & Fonts
+- Uses custom Persian font "RaviFaNum" configured in Tailwind
+- Font files located in `/public/fonts/`
+- Tailwind typography plugin configured for markdown content
+- All text inherits theme colors for proper dark mode support
+
+### Route Groups
+- `(dashboard)` - Protected admin routes requiring authentication
+- `(site)` - Public-facing routes with Header component
+
 ### Code Quality
 Always run the full check before committing:
 ```bash
@@ -117,3 +128,24 @@ npm run check
 ```
 
 This runs both linting and type checking to ensure code quality.
+
+## Important Notes
+
+### Image URL Rewrites
+The Next.js config includes rewrites for serving uploaded media:
+- `/uploads/galleries/:path*` → `/api/galleries/media/:path*`
+- `/uploads/:path*` → `/api/uploads/:path*`
+
+This allows static file serving through API routes for better control.
+
+### Database Relationships
+- Device-DeviceModel: One-to-many (devices can have multiple models)
+- DeviceType: Self-referential hierarchy with parent-child relationships
+- Comment: Self-referential for replies (parent-child comments)
+- Material-DeviceModel: Many-to-many through MaterialCapability with thickness ranges
+- Products use legacy system parallel to newer Device system
+
+### Admin Scripts
+- `scripts/startup-init.js` - Development initialization script
+- `scripts/create-admin.js` - Creates admin user
+- Database seeding available via `prisma/seed.ts`

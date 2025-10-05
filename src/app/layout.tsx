@@ -122,7 +122,7 @@ export default function RootLayout({
               "name": "شرکت دیجی لیزر",
               "alternateName": "دیجی لیزر",
               "url": baseUrl,
-              "logo": `${baseUrl}/logo.png`,
+              "logo": `${baseUrl}/logo1.png`,
               "contactPoint": {
                 "@type": "ContactPoint",
                 "telephone": "+98-21-12345678",

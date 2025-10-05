@@ -283,7 +283,7 @@ model Comment {
   repairId  Int?
   parentId  Int?      // For replies
   createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  updatedAt DateTime  @updatedAt 
   product   Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
   repair    Repair?   @relation(fields: [repairId], references: [id], onDelete: Cascade)
   user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -567,4 +567,17 @@ model DeviceTagRelation {
 
   @@unique([deviceId, tagId])
   @@map("device_tag_relations")
+}
+
+model ArticleView {
+  id          Int      @id @default(autoincrement())
+  articleId   Int      // Strapi article ID
+  articleSlug String
+  viewedAt    DateTime @default(now())
+  ipAddress   String?
+  userAgent   String?
+
+  @@index([articleSlug])
+  @@index([viewedAt])
+  @@map("article_views")
 }

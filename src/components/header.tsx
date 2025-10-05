@@ -43,10 +43,10 @@ const mainNavItems = [
   { label: "خانه", href: "/", icon: Home },
   { label: "مقالات", href: "/articles", icon: Newspaper },
   { label: "محصولات", href: "/products", icon: Package },
-  { 
-    label: "خدمات", 
-    href: "/services", 
-    icon: Layers,
+  {
+    label: "خدمات",
+    href: "/services",
+    icon: Settings,
     submenu: [
       { label: "تعمیرات دستگاه لیزر", href: "/services/laser-repair", icon: Settings },
       { label: "مشاوره خرید دستگاه لیزر", href: "/services/laser-consultation", icon: MessageCircle }
@@ -161,18 +161,27 @@ export function Header() {
         )}
       >
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16 lg:h-20">
+          <div className="flex items-center justify-between h-20 lg:h-20">
             {/* Logo */}
             <Link
               href="/"
               className="flex items-center group"
             >
-              <div className="relative w-32 h-10 lg:w-40 lg:h-12">
+              <div className="relative w-40 h-40 lg:w-48 lg:h-14">
+                {/* Logo for Light Mode */}
                 <Image
-                  src="/HBC-LOGO-1-300x81.webp"
+                  src="/logo1.png"
                   alt="HBC Logo"
                   fill
-                  className="object-contain group-hover:scale-105 transition-transform duration-200"
+                  className="object-contain group-hover:scale-105 transition-transform duration-200 dark:hidden"
+                  priority
+                />
+                {/* Logo for Dark Mode */}
+                <Image
+                  src="/logo2.png"
+                  alt="HBC Logo"
+                  fill
+                  className="object-contain group-hover:scale-105 transition-transform duration-200 hidden dark:block"
                   priority
                 />
               </div>
@@ -308,25 +317,7 @@ export function Header() {
           </Button>
 
               {/* Login/Register Buttons */}
-              <div className="hidden sm:flex items-center space-x-2 space-x-reverse">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => router.push("/login")}
-                  className="flex items-center space-x-2 space-x-reverse text-muted-foreground hover:text-primary"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>ورود</span>
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => router.push("/register")}
-                  className="flex items-center space-x-2 space-x-reverse bg-primary hover:bg-primary/90"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>ثبت نام</span>
-                </Button>
-              </div>
+              {/* Login/Register buttons removed */}
 
               {/* Mobile Menu */}
               <Button
@@ -440,30 +431,7 @@ export function Header() {
                   })}
                 </nav>
 
-                {/* Mobile Auth Buttons */}
-                <div className="flex space-x-2 space-x-reverse mt-4 pt-4 border-t border-border">
-                  <Button
-                    variant="outline"
-                    className="flex-1 border-border text-foreground hover:text-primary"
-                    onClick={() => {
-                      router.push("/login");
-                      setIsMobileMenuOpen(false);
-                    }}
-                  >
-                    <LogIn className="w-4 h-4 ml-2" />
-                    ورود
-                  </Button>
-                  <Button
-                    className="flex-1 bg-primary hover:bg-primary/90"
-                    onClick={() => {
-                      router.push("/register");
-                      setIsMobileMenuOpen(false);
-                    }}
-                  >
-                    <UserPlus className="w-4 h-4 ml-2" />
-                    ثبت نام
-                  </Button>
-        </div>
+                {/* Mobile Auth Buttons - Removed */}
       </div>
             </motion.div>
           )}

@@ -51,14 +51,14 @@ export default async function ArticlesPage({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Hero Section */}
       <ArticlesHero breadcrumbItems={breadcrumbItems} />
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-12">
         <Suspense fallback={<ArticlesLoading />}>
-          <ArticlesList 
+          <ArticlesList
             initialData={initialData}
             initialPage={page}
             initialSearch={search}
